@@ -1,0 +1,41 @@
+package com.mosaddiqdev.studylock
+
+import android.app.AppOpsManager
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import android.os.PowerManager
+import android.os.Process
+import android.provider.Settings
+
+data class Permissions(
+    val usageAccess: Boolean,
+    val overlay: Boolean,
+    val notifications: Boolean,
+    val unrestrictedBattery: Boolean,
+) {
+    /** Only these two are required. The others make the lock more reliable. */
+    val canLock get() = usageAccess && overlay
+
+    companion object {
+        fun read(context: Context) = Permissions(
+            usageAccess = hasUsageAccess(context),
+            overlay = Settings.canDrawOverlays(context),
+            notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+            unrestrictedBattery = context.getSystemService(PowerManager::class.java)
+                .isIgnoringBatteryOptimizations(context.packageName),
+        )
+
+        @Suppress("DEPRECATION")
+        private fun hasUsageAccess(context: Context): Boolean {
+            val appOps = context.getSystemService(AppOpsManager::class.java)
+            val op = AppOpsManager.OPSTR_GET_USAGE_STATS
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                appOps.unsafeCheckOpNoThrow(op, Process.myUid(), context.packageName)
+            } else {
+                appOps.checkOpNoThrow(op, Process.myUid(), context.packageName)
+            }
+            return mode == AppOpsManager.MODE_ALLOWED
+        }
+    }
+}

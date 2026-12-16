@@ -54,6 +54,7 @@ private fun body(size: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
 )
 
 private val Type = Typography(
+    displayLarge = heading(72, FontWeight.Medium).copy(fontFeatureSettings = "tnum"),
     headlineLarge = heading(32, FontWeight.Bold),
     titleMedium = heading(17, FontWeight.SemiBold),
     bodyLarge = body(16),

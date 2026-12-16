@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Study Lock</string>
     <string name="home_title">Choose what stays open</string>
-    <string name="home_help">Pick the apps you need for studying. Locking comes in the next version.</string>
+    <string name="home_help">Phone and clock always stay open. Everything you don’t choose stays closed.</string>
     <string name="home_none">No apps chosen yet.</string>
     <string name="choose_apps">Choose apps</string>
     <string name="change_apps">Change apps</string>
@@ -14,4 +14,29 @@
         <item quantity="one">%1$d app chosen</item>
         <item quantity="other">%1$d apps chosen</item>
     </plurals>
+    <string name="lock_now">Lock my phone</string>
+    <string name="set_up">Set up permissions</string>
+    <string name="minutes">%1$d min</string>
+    <string name="time_left">left in this session</string>
+    <string name="session_help">Only your chosen apps, phone and clock will open.</string>
+    <string name="stop_test">Stop session (test build only)</string>
+    <string name="permissions_title">Let it do its job</string>
+    <string name="permissions_help">Android asks you to switch these on yourself.</string>
+    <string name="perm_usage">See which app is open</string>
+    <string name="perm_usage_why">So it knows when to lock</string>
+    <string name="perm_overlay">Show over other apps</string>
+    <string name="perm_overlay_why">To put the lock screen on top</string>
+    <string name="perm_notify">Send notifications</string>
+    <string name="perm_notify_why">Shows the time left</string>
+    <string name="perm_battery">Run without battery limits</string>
+    <string name="perm_battery_why">Recommended. Stops the phone closing the lock.</string>
+    <string name="allow">Allow</string>
+    <string name="allowed">On</string>
+    <string name="restricted_help">Greyed out? Open app info, tap the ⋮ menu, choose “Allow restricted settings”, then come back.</string>
+    <string name="open_app_info">Open app info</string>
+    <string name="brand_help">On Xiaomi, Oppo, Vivo or Realme, also turn on Autostart and “pop-up windows in background” in app info.</string>
+    <string name="blocked_message">%1$s stays closed while you study.</string>
+    <string name="back_to_studying">Back to studying</string>
+    <string name="notification_title">Study session on</string>
+    <string name="channel_name">Study session</string>
 </resources>

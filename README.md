@@ -2,7 +2,7 @@
 
 Android app that locks your phone while you study. A friend holds the password.
 
-So far you can choose which apps stay open. Locking comes next. See [the plan](docs/PLAN.md).
+You can choose which apps stay open and lock the rest for a set time. There is no friend password yet. See [the plan](docs/PLAN.md).
 
 ## Get the APK
 
