@@ -12,8 +12,18 @@ android {
         applicationId = "com.mosaddiqdev.studylock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
+    }
+    // CI signs with one fixed key so a new APK installs over the old one.
+    val keystore = System.getenv("KEYSTORE_FILE")
+    if (keystore != null) {
+        signingConfigs.getByName("debug") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "studylock"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -27,5 +37,7 @@ kotlin { jvmToolchain(17) }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.09.00"))
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.animation:animation")
     implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.core:core-ktx:1.16.0")
 }

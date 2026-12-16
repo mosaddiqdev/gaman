@@ -1,0 +1,2 @@
+- Figtree font, Copyright The Figtree Project Authors, SIL Open Font License 1.1: https://openfontlicense.org
+- Phosphor icons, Copyright Phosphor Icons, MIT License: https://github.com/phosphor-icons/core/blob/main/LICENSE
