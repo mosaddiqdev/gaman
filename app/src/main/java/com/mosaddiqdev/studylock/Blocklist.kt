@@ -12,13 +12,16 @@ import android.telecom.TelecomManager
  */
 class Blocklist(private val context: Context) {
     private val packageManager = context.packageManager
-    private val alwaysOpen = buildSet {
-        add(context.packageName)
+    private val urgent = buildSet {
         context.getSystemService(TelecomManager::class.java).defaultDialerPackage?.let { add(it) }
-        addAll(handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)))
         addAll(handlers(Intent(AlarmClock.ACTION_SHOW_ALARMS)))
     }
+    private val alwaysOpen = urgent + context.packageName +
+        handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
     private val allowed = AllowedApps(context).load()
+
+    /** Phone and clock. The lock screen gets out of their way. */
+    fun isUrgent(packageName: String) = packageName in urgent
 
     fun blocks(packageName: String) =
         packageName !in alwaysOpen &&

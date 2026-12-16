@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -32,7 +33,13 @@ class LockService : Service() {
             }
             val screenOn = getSystemService(PowerManager::class.java).isInteractive
             if (screenOn) {
-                apps.read().firstOrNull(blocklist::blocks)?.let(::block)
+                val onScreen = apps.read()
+                val blocked = onScreen.firstOrNull(blocklist::blocks)
+                when {
+                    // Never sit on top of a call or a ringing alarm.
+                    inCall() || onScreen.any(blocklist::isUrgent) -> overlay.hide()
+                    blocked != null -> block(blocked)
+                }
                 overlay.update(remaining)
             }
             handler.postDelayed(this, if (screenOn) 500L else 2_000L)
@@ -46,6 +53,8 @@ class LockService : Service() {
         handler.post(tick)
         return START_STICKY
     }
+
+    private fun inCall() = getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
 
     private fun block(packageName: String) {
         // Leaving the app pauses games and videos, which an overlay alone would not.
