@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Study Lock</string>
+    <string name="choose_title">What stays open?</string>
+    <string name="choose_help">Pick your lecture and music apps. Locking isn’t built yet, but your choices are saved on this phone.</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="loading">Loading your apps…</string>
+    <string name="no_apps">No apps found on this phone.</string>
+</resources>
