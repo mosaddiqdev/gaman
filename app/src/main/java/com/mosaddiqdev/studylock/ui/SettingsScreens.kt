@@ -31,6 +31,10 @@ fun SettingsScreen(
     uninstallBlocked: Boolean,
     emergencyNames: String,
     exam: String,
+    holder: String?,
+    leaving: String?,
+    onFriends: () -> Unit,
+    onRemoveHolder: () -> Unit,
     onName: () -> Unit,
     onPermissions: () -> Unit,
     onUninstallBlock: () -> Unit,
@@ -56,10 +60,26 @@ fun SettingsScreen(
             },
         )
         ListRow(
+            stringResource(R.string.key_holder),
+            Modifier.clickable(onClick = onFriends),
+            detail = holder ?: stringResource(R.string.not_set),
+        )
+        ListRow(
             stringResource(R.string.emergency_apps),
             Modifier.clickable(onClick = onEmergency),
-            detail = emergencyNames.ifEmpty { stringResource(R.string.emergency_none, Rules.PASSES_PER_DAY) },
+            detail = if (holder != null) {
+                stringResource(R.string.needs_code, holder)
+            } else {
+                emergencyNames.ifEmpty { stringResource(R.string.emergency_none, Rules.PASSES_PER_DAY) }
+            },
         )
+        if (holder != null) {
+            ListRow(
+                stringResource(R.string.remove_holder),
+                Modifier.clickable(onClick = onRemoveHolder),
+                detail = leaving ?: stringResource(R.string.remove_help),
+            )
+        }
         ListRow(
             stringResource(R.string.my_goal),
             Modifier.clickable(onClick = onGoal),

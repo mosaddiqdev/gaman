@@ -8,6 +8,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RulesTest {
+    @org.junit.Test fun aFriendsYesOpensAppsButNeverSettings() {
+        fun blocked(app: String, granted: Set<String> = emptySet(), all: Boolean = false) =
+            Rules.isBlocked(app, emptySet(), emptySet(), setOf("settings"), null, granted, all)
+        org.junit.Assert.assertTrue(blocked("video"))
+        org.junit.Assert.assertFalse(blocked("video", granted = setOf("video")))
+        org.junit.Assert.assertFalse(blocked("game", all = true))
+        org.junit.Assert.assertTrue(blocked("settings", all = true))
+    }
+
     @org.junit.Test fun writesCountdownsAndTotals() {
         org.junit.Assert.assertEquals("5:00", Rules.clock(300_000))
         org.junit.Assert.assertEquals("32:08", Rules.clock(1_927_001))

@@ -7,6 +7,7 @@ import android.provider.AlarmClock
 import android.provider.Settings
 import android.telecom.TelecomManager
 import com.mosaddiqdev.studylock.core.Rules
+import com.mosaddiqdev.studylock.data.SessionState
 
 /**
  * Only apps with a home screen icon can be blocked, so system pieces such as
@@ -25,8 +26,11 @@ class Blocklist(private val context: Context) {
     /** Phone and clock. The lock screen gets out of their way. */
     fun isUrgent(packageName: String) = packageName in urgent
 
-    fun blocks(packageName: String, allowed: Set<String>, passApp: String?) =
-        Rules.isBlocked(packageName, allowed, alwaysOpen - alwaysLocked, alwaysLocked, passApp) &&
+    fun blocks(packageName: String, session: SessionState) =
+        Rules.isBlocked(
+            packageName, session.apps, alwaysOpen - alwaysLocked, alwaysLocked,
+            session.passApp, session.grantApps, session.grantAll,
+        ) &&
             packageManager.getLaunchIntentForPackage(packageName) != null
 
     fun label(packageName: String): String =

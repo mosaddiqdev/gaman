@@ -272,7 +272,7 @@ private fun NameHeading(name: String, placeholder: String, onChange: (String) ->
 }
 
 @Composable
-private fun TimeWell(label: String, time: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun TimeWell(label: String, time: String, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.well().clickable(onClick = onClick).fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(time, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 34.sp), maxLines = 1)

@@ -13,12 +13,18 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.mosaddiqdev.studylock.MainActivity
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.core.Rules
+import com.mosaddiqdev.studylock.data.Friends
+import com.mosaddiqdev.studylock.data.SessionState
 import com.mosaddiqdev.studylock.data.Store
+import java.util.concurrent.Executors
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Watches the screen while a session runs and covers blocked apps. */
 class LockService : Service() {
@@ -28,6 +34,10 @@ class LockService : Service() {
     private val overlay by lazy { LockOverlay(this) }
     private lateinit var blocklist: Blocklist
     private var timesShown = 0
+    private val friends by lazy { Friends(this) }
+    private val network = Executors.newSingleThreadExecutor()
+    private var sent: String? = null
+    private var lastSync = 0L
 
     private val tick = object : Runnable {
         override fun run() {
@@ -45,7 +55,7 @@ class LockService : Service() {
             val screenOn = getSystemService(PowerManager::class.java).isInteractive
             if (screenOn) {
                 val onScreen = apps.read()
-                val blocked = onScreen.firstOrNull { blocklist.blocks(it, session.apps, session.passApp) }
+                val blocked = onScreen.firstOrNull { blocklist.blocks(it, session) }
                 when {
                     // Never sit on top of a phone call or a ringing alarm.
                     inPhoneCall() -> overlay.hide()
@@ -54,6 +64,7 @@ class LockService : Service() {
                 }
                 overlay.update(session.remaining, session.length)
             }
+            sync(session)
             handler.postDelayed(this, if (screenOn) 500L else 2_000L)
         }
     }
@@ -66,6 +77,32 @@ class LockService : Service() {
         return START_STICKY
     }
 
+    /**
+     * Every few seconds: looks for an answer to a request, and tells the key
+     * holder what changed. With no internet it simply tries again later.
+     */
+    private fun sync(session: SessionState) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastSync < 10_000 || friends.holder == null) return
+        lastSync = now
+        val status = status(session)
+        network.execute {
+            runCatching { friends.poll(store) }
+            val text = status.toString()
+            if (text != sent) runCatching { friends.putStatus(status) }.onSuccess { sent = text }
+        }
+    }
+
+    private fun status(session: SessionState) = JSONObject()
+        .put("locked", session.running)
+        .put("name", session.name.ifEmpty { getString(R.string.quick_session) })
+        // To the minute, so it is not sent again on every small drift.
+        .put("since", (session.endsAt - session.length) / 60_000 * 60_000)
+        .put("ends", (session.endsAt + 30_000) / 60_000 * 60_000)
+        .put("apps", JSONArray(session.apps.mapNotNull { runCatching { blocklist.label(it) }.getOrNull() }.sorted()))
+        .put("passesUsed", store.day().passes)
+        .put("reasons", JSONArray(store.passReasons))
+
     private fun inPhoneCall(): Boolean {
         val mode = getSystemService(AudioManager::class.java).mode
         return mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL
@@ -74,6 +111,7 @@ class LockService : Service() {
     private fun block(packageName: String) {
         // Leaving the app pauses games and videos, which an overlay alone would not.
         goHome()
+        store.lastBlocked = packageName
         if (overlay.isShowing) return
         val passes = if (store.emergencyApps.isEmpty()) 0 else Rules.passesLeft(store.day())
         overlay.show(
@@ -145,6 +183,10 @@ class LockService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         overlay.hide()
+        if (friends.holder != null) {
+            network.execute { runCatching { friends.putStatus(JSONObject().put("locked", false)) } }
+        }
+        network.shutdown()
         super.onDestroy()
     }
 

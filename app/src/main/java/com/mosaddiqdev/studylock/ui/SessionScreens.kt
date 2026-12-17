@@ -35,6 +35,12 @@ fun RunningScreen(
     apps: List<AppInfo>,
     passesLeft: Int,
     canPass: Boolean,
+    holder: String?,
+    waiting: Boolean,
+    declined: Boolean,
+    onAsk: () -> Unit,
+    onCode: () -> Unit,
+    onTell: () -> Unit,
     onOpen: (AppInfo) -> Unit,
     onPass: () -> Unit,
     onAskToEnd: () -> Unit,
@@ -55,7 +61,25 @@ fun RunningScreen(
                     enabled = passesLeft > 0,
                 )
             }
-            when {
+            if (holder != null) {
+                // With a key holder, leaving early goes through them.
+                when {
+                    wait == null && waiting -> {
+                        Text(stringResource(R.string.waiting_for, holder), color = muted)
+                        KeyButton(stringResource(R.string.tell, holder), onTell)
+                    }
+                    wait == null -> KeyButton(stringResource(R.string.ask_unlock), onAsk)
+                    wait > 0 -> {
+                        Text(stringResource(R.string.end_in, Rules.clock(wait)), color = muted)
+                        KeyButton(stringResource(R.string.keep_studying), onKeepGoing)
+                    }
+                    else -> {
+                        KeyButton(stringResource(R.string.keep_studying), onKeepGoing)
+                        KeyButton(stringResource(R.string.end_now), onEnd, secondary = true)
+                    }
+                }
+                KeyButton(stringResource(R.string.enter_code, holder), onCode, secondary = true)
+            } else when {
                 wait == null -> TextButton(onClick = onAskToEnd) { Text(stringResource(R.string.end_early), color = muted) }
                 wait > 0 -> {
                     Text(stringResource(R.string.end_in, Rules.clock(wait)), color = muted)
@@ -81,6 +105,13 @@ fun RunningScreen(
             color = muted,
             modifier = Modifier.padding(bottom = 32.dp),
         )
+        if (declined && holder != null) {
+            Text(stringResource(R.string.said_no, holder), Modifier.padding(bottom = 12.dp))
+        }
+        if (session.grantRemaining > 0) {
+            val what = if (session.grantAll) R.string.all_open else R.string.granted_open
+            Text(stringResource(what, Rules.clock(session.grantRemaining)), Modifier.padding(bottom = 12.dp))
+        }
         if (session.passApp != null) {
             Text(stringResource(R.string.pass_open, Rules.clock(session.passRemaining)), Modifier.padding(bottom = 12.dp))
         }
@@ -97,24 +128,43 @@ fun RunningScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PassScreen(apps: List<AppInfo>, passesLeft: Int, onUse: (AppInfo) -> Unit, onCancel: () -> Unit) {
+fun PassScreen(
+    apps: List<AppInfo>,
+    passesLeft: Int,
+    holder: String?,
+    onUse: (AppInfo, String) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var reason by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val app = apps.firstOrNull { it.packageName == selected }
 
     Page(
         actions = {
-            KeyButton(stringResource(R.string.open_for_five), { app?.let(onUse) }, enabled = app != null && passesLeft > 0)
+            KeyButton(stringResource(R.string.open_for_five), { app?.let { onUse(it, reason) } }, enabled = app != null && passesLeft > 0)
             KeyButton(stringResource(R.string.cancel), onCancel, secondary = true)
         },
     ) {
         Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
         BigNumber(Rules.clock(Rules.PASS_LENGTH))
-        Title(stringResource(R.string.pass_title), pluralStringResource(R.plurals.passes_left, passesLeft, passesLeft))
+        val left = pluralStringResource(R.plurals.passes_left, passesLeft, passesLeft)
+        Title(
+            stringResource(R.string.pass_title),
+            if (holder == null) left else stringResource(R.string.pass_seen, left, holder),
+        )
         Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             apps.forEach { option ->
                 Chip(option.label, option.packageName == selected, { selected = option.packageName })
             }
+        }
+        if (holder != null) {
+            Field(
+                reason,
+                { reason = it.take(80) },
+                stringResource(R.string.pass_reason),
+                Modifier.padding(top = 16.dp),
+            )
         }
     }
 }

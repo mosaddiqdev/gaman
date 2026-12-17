@@ -41,6 +41,8 @@ fun HomeScreen(
     allowedNames: String,
     nextScheduled: String?,
     ready: Boolean,
+    holder: String?,
+    onFriends: () -> Unit,
     onSessions: () -> Unit,
     onApps: () -> Unit,
     onSettings: () -> Unit,
@@ -65,7 +67,11 @@ fun HomeScreen(
                     Modifier.clickable(onClick = onApps),
                     detail = allowedNames.ifEmpty { null },
                 ) { Text(stringResource(R.string.edit), style = small, color = muted) }
-                ListRow(stringResource(R.string.settings), Modifier.clickable(onClick = onSettings))
+                ListRow(
+                    if (holder == null) stringResource(R.string.no_holder) else stringResource(R.string.holder_row, holder),
+                    Modifier.clickable(onClick = onFriends),
+                    detail = if (holder == null) stringResource(R.string.no_holder_help) else null,
+                ) { if (holder == null) Text(stringResource(R.string.share), style = small, color = muted) }
             }
             KeyButton(
                 text = if (ready) stringResource(R.string.lock_for, minutes) else stringResource(R.string.set_up),
@@ -80,6 +86,7 @@ fun HomeScreen(
         ) {
             Text(sessionName, style = small, color = muted, modifier = Modifier.weight(1f).semantics { heading() })
             TextButton(onClick = onSessions) { Text(stringResource(R.string.change), color = muted) }
+            TextButton(onClick = onSettings) { Text(stringResource(R.string.settings), color = muted) }
         }
 
         // Only what is real: what is coming, their exam and reason, and what they have done.

@@ -3,10 +3,14 @@ package com.mosaddiqdev.studylock.data
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import com.mosaddiqdev.studylock.core.Code
 import com.mosaddiqdev.studylock.core.Plan
 import com.mosaddiqdev.studylock.core.Rules
+import com.mosaddiqdev.studylock.core.Schedule
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** A moment that changing the phone's clock cannot move, unless the phone also restarts. */
@@ -27,6 +31,10 @@ data class SessionState(
     val passApp: String?,
     val passRemaining: Long,
     val endEarlyWait: Long?,
+    /** What the key holder has opened for now. */
+    val grantApps: Set<String> = emptySet(),
+    val grantAll: Boolean = false,
+    val grantRemaining: Long = 0,
 ) {
     val running get() = remaining > 0
 }
@@ -36,6 +44,11 @@ class Store(private val context: Context) {
     private val prefs = context.getSharedPreferences("study", Context.MODE_PRIVATE)
     // The app list keeps the file it has used since the first version.
     private val rules = context.getSharedPreferences("rules", Context.MODE_PRIVATE)
+
+    /** The app last kept shut, offered first when asking to unlock. */
+    var lastBlocked: String?
+        get() = prefs.getString("last_blocked", null)
+        set(value) = prefs.edit().putString("last_blocked", value).apply()
 
     var allowedApps: Set<String>
         get() = rules.getStringSet("allowed_apps", emptySet()).orEmpty().toSet()
@@ -131,26 +144,97 @@ class Store(private val context: Context) {
             passApp = prefs.getString("pass_app", null).takeIf { passRemaining > 0 },
             passRemaining = passRemaining,
             endEarlyWait = if (prefs.contains("early_boot")) until("early") else null,
+        ).withGrant()
+    }
+
+    private fun SessionState.withGrant(): SessionState {
+        // It may be for a time range that has not begun.
+        if (until("grant_start") > 0) return this
+        val left = until("grant_end")
+        if (left == 0L) return this
+        return copy(
+            grantApps = prefs.getStringSet("grant_apps", null).orEmpty().toSet(),
+            grantAll = prefs.getBoolean("grant_all", false),
+            grantRemaining = left,
         )
     }
 
-    fun usePass(app: String) {
+    /** Opens what the key holder agreed to, for as long as they gave. */
+    fun grant(ask: Ask, minutes: Int) {
+        if (!session().running) return
+        val now = now()
+        var delay = 0L
+        var length = minutes * 60_000L
+        if (ask.from != null) {
+            val time = LocalDateTime.now()
+            val to = (ask.from + minutes) % (24 * 60)
+            val start = LocalDate.ofEpochDay(Schedule.oneOffDate(ask.from, to, time)).atStartOfDay()
+                .plusMinutes(ask.from.toLong())
+            val gap = Duration.between(time, start).toMillis()
+            delay = gap.coerceAtLeast(0)
+            // Accepted part way through the range: only what is left of it.
+            if (gap < 0) length = (length + gap).coerceAtLeast(0)
+        }
+        prefs.edit()
+            .putMoment("grant_start", now + delay)
+            .putMoment("grant_end", now + delay + length)
+            .putStringSet("grant_apps", ask.apps)
+            .putBoolean("grant_all", ask.everything)
+            .apply()
+    }
+
+    /** Why each pass was taken, for the key holder to read. */
+    val passReasons: List<String>
+        get() = prefs.getString("reasons", "").orEmpty().split('\n').filter { it.isNotEmpty() }
+
+    /** How long before another code may be tried. */
+    val codeWait get() = until("code_lock")
+
+    /** Returns whether the code was right. Too many wrong ones mean a wait. */
+    fun tryCode(secret: String, entered: String): Boolean {
+        if (codeWait > 0) return false
+        if (Code.matches(secret, entered, System.currentTimeMillis())) {
+            prefs.edit().remove("code_wrong").apply()
+            return true
+        }
+        val wrong = prefs.getInt("code_wrong", 0) + 1
+        val editor = prefs.edit()
+        if (wrong >= Rules.CODE_TRIES) {
+            editor.remove("code_wrong").putMoment("code_lock", now() + Rules.CODE_LOCKOUT)
+        } else {
+            editor.putInt("code_wrong", wrong)
+        }
+        editor.apply()
+        return false
+    }
+
+    /** The key holder's code ends the session outright. */
+    fun unlockByCode() {
+        val session = session()
+        if (session.running) stopNow(session)
+    }
+
+    fun usePass(app: String, reason: String = "") {
         if (Rules.passesLeft(day()) == 0 || !session().running) return
         prefs.edit()
             .putMoment("pass", now() + Rules.PASS_LENGTH)
             .putString("pass_app", app)
             .putInt("passes:${today()}", day().passes + 1)
             .putInt("session_passes", prefs.getInt("session_passes", 0) + 1)
+            .putString("reasons", (passReasons + reason.replace('\n', ' ')).filter { it.isNotBlank() }.joinToString("\n"))
             .apply()
     }
 
-    fun askToEndEarly() = prefs.edit().putMoment("early", now() + Rules.END_EARLY_WAIT).apply()
+    fun askToEndEarly(wait: Long = Rules.END_EARLY_WAIT) = prefs.edit().putMoment("early", now() + wait).apply()
 
     fun cancelEndEarly() = prefs.edit().remove("early_elapsed").remove("early_clock").remove("early_boot").apply()
 
     fun endEarly() {
         val session = session()
-        if (!session.running || session.endEarlyWait != 0L) return
+        if (session.running && session.endEarlyWait == 0L) stopNow(session)
+    }
+
+    private fun stopNow(session: SessionState) {
         prefs.getString("occurrence", null)?.let { skipped = it }
         finish(studied = session.length - session.remaining, endedAt = System.currentTimeMillis())
     }
@@ -169,10 +253,10 @@ class Store(private val context: Context) {
 
     private fun clearSession() {
         val editor = prefs.edit()
-        for (key in listOf("length", "pass_app", "name", "session_apps", "started", "occurrence", "session_passes")) {
+        for (key in listOf("length", "pass_app", "name", "session_apps", "started", "occurrence", "session_passes", "reasons", "grant_apps", "grant_all")) {
             editor.remove(key)
         }
-        for (name in listOf("end", "pass", "early")) {
+        for (name in listOf("end", "pass", "early", "grant_start", "grant_end")) {
             editor.remove("${name}_elapsed").remove("${name}_clock").remove("${name}_boot")
         }
         editor.apply()

@@ -1,0 +1,138 @@
+package com.mosaddiqdev.studylock.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** [removalAt] is when a removal without the code takes effect. */
+data class Holder(val name: String, val secret: String, val removalAt: Long?)
+
+/** An unlock request that has not been answered yet. */
+data class Ask(
+    val id: String,
+    val apps: Set<String>,
+    val everything: Boolean,
+    val minutes: Int,
+    /** Minutes after midnight, when it was asked for a time range. */
+    val from: Int?,
+)
+
+/**
+ * The link to the key holder. It is kept on the phone, so the code works
+ * offline and switching the internet off does not lift the lock. Everything
+ * that talks to the server blocks.
+ */
+class Friends(private val context: Context) {
+    private val prefs = context.getSharedPreferences("friends", Context.MODE_PRIVATE)
+    private val backend = Backend(context)
+
+    var holder: Holder?
+        get() = prefs.getString("holder", null)?.let {
+            val json = JSONObject(it)
+            Holder(json.getString("name"), json.getString("secret"), json.optLong("removal_at").takeIf { at -> at > 0 })
+        }
+        private set(value) {
+            val json = value?.let {
+                JSONObject().put("name", it.name).put("secret", it.secret).put("removal_at", it.removalAt ?: 0)
+            }
+            prefs.edit().putString("holder", json?.toString()).apply()
+        }
+
+    /** The name claimed on the server, if any. */
+    var claimed: String?
+        get() = prefs.getString("claimed", null)
+        private set(value) = prefs.edit().putString("claimed", value).apply()
+
+    fun claim(name: String) {
+        backend.call("claim_username", JSONObject().put("name", name))
+        claimed = name
+    }
+
+    /** Asks the server who holds the key. The saved answer stays if this fails. */
+    fun refresh() {
+        if (claimed == null) return
+        val json = (backend.call("friends") as JSONObject).optJSONObject("holder")
+        holder = json?.let {
+            Holder(it.getString("name"), it.getString("secret"), it.optLong("removal_at").takeIf { at -> at > 0 })
+        }
+    }
+
+    fun inviteLink(): String = "$SITE#invite=${backend.call("create_invite") as String}"
+
+    fun send(apps: Set<String>, names: List<String>, everything: Boolean, minutes: Int, from: Int?, reason: String) {
+        val args = JSONObject()
+            .put("apps", JSONArray(names))
+            .put("everything", everything)
+            .put("minutes", minutes)
+            .put("from_minute", from ?: JSONObject.NULL)
+            .put("reason", reason)
+        val id = backend.call("send_request", args) as String
+        pending = Ask(id, apps, everything, minutes, from)
+        declined = false
+    }
+
+    var pending: Ask?
+        get() = prefs.getString("pending", null)?.let {
+            val json = JSONObject(it)
+            val apps = json.getJSONArray("apps")
+            Ask(
+                id = json.getString("id"),
+                apps = List(apps.length()) { index -> apps.getString(index) }.toSet(),
+                everything = json.getBoolean("everything"),
+                minutes = json.getInt("minutes"),
+                from = if (json.has("from")) json.getInt("from") else null,
+            )
+        }
+        set(value) {
+            val json = value?.let {
+                JSONObject().put("id", it.id).put("apps", JSONArray(it.apps.toList()))
+                    .put("everything", it.everything).put("minutes", it.minutes).putOpt("from", it.from)
+            }
+            prefs.edit().putString("pending", json?.toString()).apply()
+        }
+
+    /** Whether the last request was turned down. */
+    var declined: Boolean
+        get() = prefs.getBoolean("declined", false)
+        set(value) = prefs.edit().putBoolean("declined", value).apply()
+
+    /** Looks for an answer, and opens what was allowed. */
+    fun poll(store: Store) {
+        val ask = pending ?: return
+        val json = backend.call("request_state", JSONObject().put("request", ask.id)) as? JSONObject
+        // The answer may arrive twice, from the screen and from the lock service.
+        synchronized(lock) {
+            if (pending?.id != ask.id) return
+            when (json?.optString("state")) {
+                "pending" -> return
+                "accepted" -> store.grant(ask, json.getInt("granted_minutes"))
+                "declined" -> declined = true
+            }
+            pending = null
+        }
+    }
+
+    fun putStatus(status: JSONObject) {
+        backend.call("put_status", JSONObject().put("status", status))
+    }
+
+    fun requestRemoval() {
+        backend.call("request_removal")
+        refresh()
+    }
+
+    fun cancelRemoval() {
+        backend.call("cancel_removal")
+        refresh()
+    }
+
+    fun remove(code: String) {
+        backend.call("remove_holder", JSONObject().put("code", code))
+        refresh()
+    }
+
+    companion object {
+        const val SITE = "https://mosaddiqdev.github.io/study-lock/"
+        private val lock = Any()
+    }
+}

@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      live_server:
+        description: Also check against the real server
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +39,7 @@ jobs:
       - run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          LIVE_SERVER: ${{ inputs.live_server }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:

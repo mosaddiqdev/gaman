@@ -7,6 +7,10 @@ object Rules {
     const val PASSES_PER_DAY = 2
     const val PASS_LENGTH = 5 * 60_000L
     const val END_EARLY_WAIT = 5 * 60_000L
+    /** With a key holder, the wait to leave without their say. */
+    const val RELEASE_WAIT = 2 * 60 * 60_000L
+    const val CODE_TRIES = 5
+    const val CODE_LOCKOUT = 10 * 60_000L
 
     data class DayRecord(val studied: Long = 0, val passes: Int = 0)
 
@@ -22,11 +26,14 @@ object Rules {
         alwaysOpen: Set<String>,
         alwaysLocked: Set<String>,
         passApp: String?,
+        granted: Set<String> = emptySet(),
+        grantedAll: Boolean = false,
     ): Boolean = when (app) {
         passApp -> false
+        // Settings stays shut even when everything else is allowed.
         in alwaysLocked -> true
-        in alwaysOpen -> false
-        else -> app !in allowed
+        in granted -> false
+        else -> !grantedAll && app !in alwaysOpen && app !in allowed
     }
 
     /**

@@ -34,6 +34,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
 class ScreensTest {
+    private val HOLDER = "rahim"
+
     private fun shot(name: String, content: @Composable () -> Unit) =
         captureRoboImage("build/screens/$name.png") { StudyLockTheme { AppFrame(content) } }
 
@@ -74,6 +76,8 @@ class ScreensTest {
             allowedNames = "Lecture, Music, Notes",
             nextScheduled = null,
             ready = true,
+            holder = null,
+            onFriends = {},
             onSessions = {},
             onApps = {},
             onSettings = {},
@@ -111,7 +115,7 @@ class ScreensTest {
             passRemaining = 0,
             endEarlyWait = null,
         )
-        RunningScreen(session, open, 2, true, {}, {}, {}, {}, {})
+        RunningScreen(session, open, 2, true, HOLDER, false, false, {}, {}, {}, {}, {}, {}, {}, {})
     }
 
     @Test fun s09Blocked() {
@@ -135,7 +139,7 @@ class ScreensTest {
 
     @Test fun s08RunningLong() = shot("08-running-long") {
         val session = SessionState("Physics revision", emptySet(), 1_800_000_000_000, 5_528_000, 7_200_000, null, 0, null)
-        RunningScreen(session, open, 2, true, {}, {}, {}, {}, {})
+        RunningScreen(session, open, 2, true, null, false, false, {}, {}, {}, {}, {}, {}, {}, {})
     }
 
     @Test fun extraSessions() = shot("extra-sessions") {
@@ -144,9 +148,20 @@ class ScreensTest {
 
     @Test fun extraGoal() = shot("extra-goal") { GoalScreen(Profile("JEE", null, "I want that rank.")) {} }
 
-    @Test fun s18Pass() = shot("18-pass") { PassScreen(open, 1, {}, {}) }
+    @Test fun s11Friends() = shot("11-friends") { FriendsScreen("rahim", null, false, null, {}, {}) }
+
+    @Test fun s16Ask() = shot("16-ask") {
+        val draft = AskDraft.start("instagram").copy(preset = 30, reason = "Sir posted today’s lecture there.")
+        AskScreen("rahim", draft, "instagram" to "YouTube", "", false, null, {}, {}, {}, {}, {})
+    }
+
+    @Test fun s17Code() = shot("17-code") {
+        CodeScreen("rahim", "They can read it to you in person or on a call.", "Unlock", null, false, {}, {})
+    }
+
+    @Test fun s18Pass() = shot("18-pass") { PassScreen(open, 1, "rahim", { _, _ -> }, {}) }
 
     @Test fun s19Settings() = shot("19-settings") {
-        SettingsScreen("mosaddiq", 2, false, "WhatsApp, Maps", "JEE", {}, {}, {}, {}, {}, {}, {})
+        SettingsScreen("mosaddiq", 2, false, "WhatsApp, Maps", "JEE", "rahim", null, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

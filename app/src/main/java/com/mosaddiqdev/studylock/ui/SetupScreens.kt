@@ -60,11 +60,26 @@ fun WelcomeScreen(onStart: () -> Unit) {
 }
 
 @Composable
-fun UsernameScreen(initial: String, onDone: (String) -> Unit) {
+fun UsernameScreen(
+    initial: String,
+    busy: Boolean = false,
+    error: String? = null,
+    /** Offered when the name could not be claimed, so setup is never stuck. */
+    onSkip: ((String) -> Unit)? = null,
+    onClaim: (String) -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(initial) }
     val valid = Rules.isValidName(name)
 
-    Page(actions = { KeyButton(stringResource(R.string.next), { onDone(name) }, enabled = valid) }) {
+    Page(
+        actions = {
+            if (error != null) Text(error, style = MaterialTheme.typography.bodyMedium)
+            KeyButton(stringResource(R.string.claim), { onClaim(name) }, enabled = valid && !busy)
+            if (error != null && onSkip != null) {
+                KeyButton(stringResource(R.string.skip_for_now), { onSkip(name) }, enabled = valid, secondary = true)
+            }
+        },
+    ) {
         Title(stringResource(R.string.name_title), stringResource(R.string.name_help))
         Field(
             name,

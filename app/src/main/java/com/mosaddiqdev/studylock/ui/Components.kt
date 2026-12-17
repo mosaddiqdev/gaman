@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -249,6 +251,7 @@ fun Field(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     textStyle: TextStyle = LocalTextStyle.current,
+    keyboard: KeyboardType = KeyboardType.Text,
 ) {
     TextField(
         value = value,
@@ -256,6 +259,7 @@ fun Field(
         placeholder = { Text(placeholder) },
         singleLine = singleLine,
         textStyle = textStyle,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = Color.Transparent,
             unfocusedContainerColor = Color.Transparent,
