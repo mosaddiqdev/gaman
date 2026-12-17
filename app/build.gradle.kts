@@ -12,8 +12,8 @@ android {
         applicationId = "com.mosaddiqdev.studylock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
     }
     // CI signs with one fixed key so a new APK installs over the old one.
     val keystore = System.getenv("KEYSTORE_FILE")

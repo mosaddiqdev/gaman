@@ -65,7 +65,7 @@
     <string name="restricted_help">Greyed out? Open app info, tap the ⋮ menu, choose “Allow restricted settings”, then come back.</string>
     <string name="open_app_info">Open app info</string>
     <string name="brand_help">On Xiaomi, Oppo, Vivo or Realme, also turn on Autostart and “pop-up windows in background” in app info.</string>
-    <string name="blocked_message">%1$s stays closed while you study.</string>
+    <string name="blocked_message">%1$s stays closed.</string>
     <string name="back_to_studying">Back to studying</string>
     <string name="emergency_pass">Use an emergency pass</string>
     <string name="notification_title">Study session on</string>

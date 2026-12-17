@@ -23,6 +23,7 @@ class LockOverlay(private val context: Context) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private var view: View? = null
     private var countdown: TextView? = null
+    val isShowing get() = view != null
 
     fun show(appName: String, motivation: String, onDismiss: () -> Unit, onPass: (() -> Unit)?) {
         if (view != null || !Settings.canDrawOverlays(context)) return

@@ -27,6 +27,7 @@ class LockService : Service() {
     private val apps by lazy { ForegroundApps(this) }
     private val overlay by lazy { LockOverlay(this) }
     private lateinit var blocklist: Blocklist
+    private var timesShown = 0
 
     private val tick = object : Runnable {
         override fun run() {
@@ -67,6 +68,7 @@ class LockService : Service() {
     private fun block(packageName: String) {
         // Leaving the app pauses games and videos, which an overlay alone would not.
         goHome()
+        if (overlay.isShowing) return
         val canPass = store.emergencyApps.isNotEmpty() && Rules.passesLeft(store.day()) > 0
         overlay.show(
             appName = blocklist.label(packageName),
@@ -76,14 +78,27 @@ class LockService : Service() {
         )
     }
 
+    /** One line per lock screen, taking turns, so there is only one thing to read. */
     private fun motivation(): String {
         val profile = store.profile
-        val days = Rules.daysUntil(profile.examDay, store.today())
-        val countdown = days?.let {
+        val countdown = Rules.daysUntil(profile.examDay, store.today())?.let {
             val exam = profile.exam.ifEmpty { getString(R.string.exam_fallback) }
             resources.getQuantityString(R.plurals.days_to_exam, it.toInt(), exam, it.toInt())
         }
-        return listOfNotNull(profile.reason.ifEmpty { null }, countdown).joinToString("\n")
+        val session = store.session()
+        val minutes = ((store.day().studied + session.length - session.remaining) / 60_000).toInt()
+        val studied = if (minutes == 0) {
+            null
+        } else {
+            val time = if (minutes < 60) {
+                getString(R.string.minutes, minutes)
+            } else {
+                getString(R.string.hours_minutes, minutes / 60, minutes % 60)
+            }
+            getString(R.string.studied_today, time)
+        }
+        val lines = listOfNotNull(profile.reason.ifEmpty { null }, countdown, studied)
+        return if (lines.isEmpty()) "" else lines[timesShown++ % lines.size]
     }
 
     private fun openStudyLock(pass: Boolean) {
