@@ -2,12 +2,14 @@ package com.mosaddiqdev.studylock.ui
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mosaddiqdev.studylock.R
+import com.mosaddiqdev.studylock.core.Rules
 import com.mosaddiqdev.studylock.data.Profile
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -32,25 +35,48 @@ import java.time.format.FormatStyle
 
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Image(
-                painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.padding(top = 32.dp).size(112.dp),
-            )
-            Text(
-                stringResource(R.string.welcome_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 52.sp),
-                modifier = Modifier.padding(top = 96.dp).semantics { heading() },
-            )
-            Text(
-                stringResource(R.string.welcome_help),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
+    Page(actions = { KeyButton(stringResource(R.string.get_started), onStart) }) {
+        Box(
+            Modifier
+                .padding(top = 24.dp)
+                .size(72.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(20.dp)),
+        ) {
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.fillMaxSize())
         }
-        KeyButton(stringResource(R.string.get_started), onStart, Modifier.padding(vertical = 12.dp))
+        Spacer(Modifier.weight(1f).heightIn(min = 32.dp))
+        Text(
+            stringResource(R.string.welcome_title),
+            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 52.sp),
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.welcome_help),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
+        )
+    }
+}
+
+@Composable
+fun UsernameScreen(initial: String, onDone: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initial) }
+    val valid = Rules.isValidName(name)
+
+    Page(actions = { KeyButton(stringResource(R.string.next), { onDone(name) }, enabled = valid) }) {
+        Title(stringResource(R.string.name_title), stringResource(R.string.name_help))
+        Field(
+            name,
+            { typed -> name = typed.lowercase().filter { it.isLetterOrDigit() || it == '_' }.take(20) },
+            stringResource(R.string.name_placeholder),
+            Modifier.padding(top = 12.dp),
+        )
+        Text(
+            stringResource(R.string.name_rule),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp),
+        )
     }
 }
 

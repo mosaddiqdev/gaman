@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -144,8 +146,9 @@ fun EditSessionScreen(
             )
         },
     ) {
-        Title(stringResource(if (isNew) R.string.new_session else R.string.edit_session))
-        Field(draft.name, { onChange(draft.copy(name = it.take(30))) }, stringResource(R.string.session_name))
+        NameHeading(draft.name, stringResource(if (isNew) R.string.name_session else R.string.session_name)) {
+            onChange(draft.copy(name = it.take(30)))
+        }
 
         Label(stringResource(R.string.apps_allowed))
         ListRow(
@@ -241,6 +244,24 @@ fun EditSessionScreen(
             }
         }
     }
+}
+
+/** The session's name, typed where a title would be. */
+@Composable
+private fun NameHeading(name: String, placeholder: String, onChange: (String) -> Unit) {
+    val style = MaterialTheme.typography.headlineLarge
+    BasicTextField(
+        value = name,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+        decorationBox = { field ->
+            if (name.isEmpty()) Text(placeholder, style = style, color = MaterialTheme.colorScheme.outline)
+            field()
+        },
+    )
 }
 
 @Composable

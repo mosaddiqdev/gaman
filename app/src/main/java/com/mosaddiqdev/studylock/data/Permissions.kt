@@ -1,5 +1,6 @@
 package com.mosaddiqdev.studylock.data
 
+import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.content.Context
@@ -12,6 +13,7 @@ import com.mosaddiqdev.studylock.lock.AdminReceiver
 data class Permissions(
     val usageAccess: Boolean,
     val overlay: Boolean,
+    val alarms: Boolean,
     val notifications: Boolean,
     val unrestrictedBattery: Boolean,
     val uninstallBlocked: Boolean,
@@ -23,6 +25,8 @@ data class Permissions(
         fun read(context: Context) = Permissions(
             usageAccess = hasUsageAccess(context),
             overlay = Settings.canDrawOverlays(context),
+            alarms = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
             notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
             unrestrictedBattery = context.getSystemService(PowerManager::class.java)
                 .isIgnoringBatteryOptimizations(context.packageName),

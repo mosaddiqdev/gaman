@@ -6,12 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,10 +15,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.core.Plan
@@ -36,6 +28,7 @@ import com.mosaddiqdev.studylock.data.Permissions
 import com.mosaddiqdev.studylock.data.Plans
 import com.mosaddiqdev.studylock.data.Store
 import com.mosaddiqdev.studylock.data.installedApps
+import com.mosaddiqdev.studylock.lock.AdminReceiver
 import com.mosaddiqdev.studylock.lock.Blocklist
 import com.mosaddiqdev.studylock.lock.LockService
 import com.mosaddiqdev.studylock.lock.Scheduler
@@ -48,17 +41,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private enum class Screen {
-    Welcome, FirstGoal, FirstPermissions, FirstApps,
+    Welcome, Username, FirstPermissions,
     Home, Sessions, EditSession, SessionApps, Offline,
-    Settings, Goal, Permissions, Apps, Emergency, OfflineGuide,
+    Settings, EditName, Goal, Permissions, Apps, Emergency, OfflineGuide,
     Pass, Done,
 }
 
 private fun parentOf(screen: Screen) = when (screen) {
     Screen.EditSession -> Screen.Sessions
     Screen.SessionApps -> Screen.EditSession
-    Screen.Goal, Screen.Permissions, Screen.Emergency, Screen.OfflineGuide -> Screen.Settings
-    Screen.FirstGoal, Screen.FirstPermissions, Screen.FirstApps -> Screen.Welcome
+    Screen.EditName, Screen.Goal, Screen.Permissions, Screen.Emergency, Screen.OfflineGuide -> Screen.Settings
+    Screen.Username -> Screen.Welcome
+    Screen.FirstPermissions -> Screen.Username
     else -> Screen.Home
 }
 
@@ -77,11 +71,15 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     // A length slid on Home for this run only, over the saved session's own.
     var slid by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Settings is listed apart, because it can never be chosen.
+    var lockedApp by remember { mutableStateOf<AppInfo?>(null) }
     val apps by produceState<List<AppInfo>?>(initialValue = null) {
         // Reading names and icons is slow on some phones, so keep it off the main thread.
         value = withContext(Dispatchers.IO) {
             val locked = Blocklist.settingsPackages(context)
-            installedApps(context).filterNot { it.packageName in locked }
+            val all = installedApps(context)
+            lockedApp = all.firstOrNull { it.packageName in locked }
+            all.filterNot { it.packageName in locked }
         }
     }
 
@@ -160,18 +158,15 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
         screen == Screen.Pass -> Screen.Pass
         else -> null // the running session
     }
-    BackHandler(enabled = shown != null && shown !in listOf(Screen.Home, Screen.Welcome)) { screen = parentOf(screen) }
+    BackHandler(enabled = shown != null && shown !in listOf(Screen.Home, Screen.Welcome)) {
+        // With nothing saved there is no list to go back to.
+        screen = if (screen == Screen.EditSession && plans.isEmpty()) Screen.Home else parentOf(screen)
+    }
 
-    Surface(Modifier.fillMaxSize()) {
+    AppFrame {
         AnimatedContent(
             targetState = shown,
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
-            // Stay readable on tablets, foldables and phones held sideways.
-            modifier = Modifier
-                .safeDrawingPadding()
-                .wrapContentWidth()
-                .widthIn(max = 560.dp)
-                .padding(horizontal = 20.dp),
             label = "screen",
         ) { target ->
             when (target) {
@@ -193,21 +188,15 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                         refresh()
                     },
                 )
-                Screen.Welcome -> WelcomeScreen(onStart = { screen = Screen.FirstGoal })
-                Screen.FirstGoal -> GoalScreen(profile) {
-                    store.profile = it
-                    refresh()
+                Screen.Welcome -> WelcomeScreen(onStart = { screen = Screen.Username })
+                Screen.Username -> UsernameScreen(store.username) {
+                    store.username = it
                     screen = Screen.FirstPermissions
                 }
-                Screen.FirstPermissions -> PermissionsScreen(permissions, ::refresh) { screen = Screen.FirstApps }
-                Screen.FirstApps -> PickerScreen(
-                    title = stringResource(R.string.picker_title),
-                    help = stringResource(R.string.picker_help),
-                    apps = apps,
-                    chosen = allowed,
-                    onChange = { store.allowedApps = it; refresh() },
-                    onDone = { store.onboarded = true; screen = Screen.Home },
-                )
+                Screen.FirstPermissions -> PermissionsScreen(permissions, R.string.next) {
+                    store.onboarded = true
+                    screen = Screen.Home
+                }
                 Screen.Home -> HomeScreen(
                     sessionName = homeName,
                     minutes = homeMinutes,
@@ -222,7 +211,13 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     allowedNames = names(homeApps),
                     nextScheduled = nextText,
                     ready = permissions.canLock,
-                    onSessions = { screen = Screen.Sessions },
+                    onSessions = {
+                        if (plans.isEmpty()) {
+                            edit(Plan(UUID.randomUUID().toString(), "", allowed, Timing.Length(homeMinutes)))
+                        } else {
+                            screen = Screen.Sessions
+                        }
+                    },
                     onApps = {
                         if (picked != null) {
                             edit(picked)
@@ -258,6 +253,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                             help = stringResource(R.string.picker_help),
                             apps = apps,
                             chosen = editing.apps,
+                            locked = lockedApp,
                             onChange = { draft = Plans.encode(editing.copy(apps = it)) },
                             onDone = { screen = Screen.EditSession },
                         )
@@ -275,7 +271,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                                     selected = saved.id
                                     slid = null
                                 }
-                                screen = if (saved.timing is Timing.Length) Screen.Home else Screen.Sessions
+                                screen = Screen.Home
                             },
                             onDelete = {
                                 savePlans(plans.filter { it.id != editing.id })
@@ -290,9 +286,21 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                 )
                 Screen.OfflineGuide -> OfflineScreen(onLock = null, onSkip = { screen = Screen.Settings })
                 Screen.Settings -> SettingsScreen(
+                    username = store.username,
+                    uninstallBlocked = permissions.uninstallBlocked,
+                    onName = { screen = Screen.EditName },
+                    onUninstallBlock = {
+                        if (permissions.uninstallBlocked) {
+                            AdminReceiver.turnOff(context)
+                            refresh()
+                        } else {
+                            context.openSettings(AdminReceiver.request(context))
+                        }
+                    },
                     missingPermissions = listOf(
                         permissions.usageAccess,
                         permissions.overlay,
+                        permissions.alarms,
                         permissions.notifications,
                         permissions.unrestrictedBattery,
                     ).count { !it },
@@ -304,12 +312,17 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     onOffline = { screen = Screen.OfflineGuide },
                     onDone = { screen = Screen.Home },
                 )
+                Screen.EditName -> UsernameScreen(store.username) {
+                    store.username = it
+                    refresh()
+                    screen = Screen.Settings
+                }
                 Screen.Goal -> GoalScreen(profile) {
                     store.profile = it
                     refresh()
                     screen = Screen.Settings
                 }
-                Screen.Permissions -> PermissionsScreen(permissions, ::refresh) {
+                Screen.Permissions -> PermissionsScreen(permissions, R.string.done) {
                     screen = Screen.Home
                 }
                 Screen.Apps -> PickerScreen(
@@ -317,6 +330,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     help = stringResource(R.string.picker_help),
                     apps = apps,
                     chosen = allowed,
+                    locked = lockedApp,
                     onChange = { store.allowedApps = it; refresh() },
                     onDone = { screen = Screen.Home },
                 )
@@ -325,6 +339,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     help = stringResource(R.string.emergency_help),
                     apps = apps,
                     chosen = emergency,
+                    locked = lockedApp,
                     onChange = { store.emergencyApps = it; refresh() },
                     onDone = { screen = Screen.Settings },
                 )
@@ -339,7 +354,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     },
                     onCancel = { screen = Screen.Home },
                 )
-                Screen.Done -> DoneScreen(store.lastSummary, today.studied) { screen = Screen.Home }
+                Screen.Done -> DoneScreen(store.lastSummary) { screen = Screen.Home }
             }
         }
     }

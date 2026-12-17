@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,6 +26,7 @@ fun PickerScreen(
     help: String,
     apps: List<AppInfo>?,
     chosen: Set<String>,
+    locked: AppInfo?,
     onChange: (Set<String>) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -47,13 +48,15 @@ fun PickerScreen(
                     }
                 }
             }
-            item {
-                Text(
-                    text = stringResource(R.string.settings_locked),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+            if (locked != null && query.isBlank()) {
+                item {
+                    ListRow(
+                        locked.label,
+                        Modifier.alpha(0.45f),
+                        detail = stringResource(R.string.always_locked),
+                        icon = locked.icon,
+                    )
+                }
             }
         }
         val count = apps?.count { it.packageName in chosen } ?: 0

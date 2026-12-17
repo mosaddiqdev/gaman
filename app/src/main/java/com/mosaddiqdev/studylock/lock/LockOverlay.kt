@@ -42,7 +42,34 @@ class LockOverlay(private val context: Context) {
         onPass: () -> Unit,
     ) {
         if (view != null || !Settings.canDrawOverlays(context)) return
+        val root = build(appName, sessionName, passesLeft, motivation, onDismiss, onPass)
 
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.OPAQUE,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            params.fitInsetsTypes = 0
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        windowManager.addView(root, params)
+        view = root
+    }
+
+    /** The screen itself, without putting it on top of anything. */
+    internal fun build(
+        appName: String,
+        sessionName: String,
+        passesLeft: Int,
+        motivation: String,
+        onDismiss: () -> Unit,
+        onPass: () -> Unit,
+    ): View {
         val closed = text(14f, R.font.figtree_regular, MUTED).apply {
             text = context.getString(R.string.blocked_message, appName)
         }
@@ -102,23 +129,9 @@ class LockOverlay(private val context: Context) {
             addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
         }
 
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.OPAQUE,
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            params.fitInsetsTypes = 0
-            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-        windowManager.addView(root, params)
-        view = root
         countdown = time
         ruler = ticks
+        return root
     }
 
     fun update(remaining: Long, length: Long) {

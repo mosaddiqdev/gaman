@@ -42,6 +42,9 @@ object Rules {
         return run
     }
 
+    /** Small letters, numbers and underscores, so a name is easy to say and share. */
+    fun isValidName(name: String) = Regex("[a-z0-9_]{3,20}").matches(name)
+
     /** Whole days until the exam, or null once it has passed or if none is set. */
     fun daysUntil(examDay: Long?, today: Long): Long? = examDay?.let { it - today }?.takeIf { it >= 0 }
 }

@@ -8,6 +8,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RulesTest {
+    @org.junit.Test fun namesAreShortAndPlain() {
+        org.junit.Assert.assertTrue(Rules.isValidName("mosaddiq_07"))
+        for (bad in listOf("ab", "Rahim", "two words", "a".repeat(21))) {
+            org.junit.Assert.assertFalse(bad, Rules.isValidName(bad))
+        }
+    }
+
     private fun blocked(app: String, pass: String? = null) = Rules.isBlocked(
         app = app,
         allowed = setOf("lecture", "settings"),

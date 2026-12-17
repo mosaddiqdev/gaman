@@ -49,6 +49,10 @@ class Store(private val context: Context) {
         get() = prefs.getBoolean("onboarded", false)
         set(value) = prefs.edit().putBoolean("onboarded", value).apply()
 
+    var username: String
+        get() = prefs.getString("username", "").orEmpty()
+        set(value) = prefs.edit().putString("username", value).apply()
+
     var offlineGuideSeen: Boolean
         get() = prefs.getBoolean("offline_seen", false)
         set(value) = prefs.edit().putBoolean("offline_seen", value).apply()

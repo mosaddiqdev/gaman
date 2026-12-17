@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.core.Rules
 import com.mosaddiqdev.studylock.data.AppInfo
@@ -72,7 +75,8 @@ fun RunningScreen(
             color = muted,
             modifier = Modifier.padding(top = 16.dp),
         )
-        Text(clock(session.remaining), style = MaterialTheme.typography.displayLarge, modifier = Modifier.padding(top = 80.dp))
+        Spacer(Modifier.weight(1f).heightIn(min = 32.dp))
+        Text(clock(session.remaining), style = bigNumber())
         Text(
             stringResource(R.string.ends_at, DateFormat.getTimeFormat(context).format(Date(session.endsAt))),
             color = muted,
@@ -104,12 +108,10 @@ fun PassScreen(apps: List<AppInfo>, passesLeft: Int, onUse: (AppInfo) -> Unit, o
             KeyButton(stringResource(R.string.cancel), onCancel, secondary = true)
         },
     ) {
-        Text(
-            clock(Rules.PASS_LENGTH),
-            style = MaterialTheme.typography.displayLarge,
-            modifier = Modifier.padding(top = 80.dp),
-        )
+        Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
+        Text(clock(Rules.PASS_LENGTH), style = bigNumber())
         Title(stringResource(R.string.pass_title), pluralStringResource(R.plurals.passes_left, passesLeft, passesLeft))
+        Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             apps.forEach { option ->
                 Chip(option.label, option.packageName == selected, { selected = option.packageName })
@@ -119,16 +121,13 @@ fun PassScreen(apps: List<AppInfo>, passesLeft: Int, onUse: (AppInfo) -> Unit, o
 }
 
 @Composable
-fun DoneScreen(summary: Summary?, studiedToday: Long, onHome: () -> Unit) {
+fun DoneScreen(summary: Summary?, onHome: () -> Unit) {
     val context = LocalContext.current
     val format = DateFormat.getTimeFormat(context)
 
     Page(actions = { KeyButton(stringResource(R.string.back_home), onHome) }) {
-        Text(
-            clock(summary?.studied ?: 0),
-            style = MaterialTheme.typography.displayLarge,
-            modifier = Modifier.padding(top = 120.dp),
-        )
+        Spacer(Modifier.weight(1f))
+        Text(clock(summary?.studied ?: 0), style = bigNumber())
         Title(stringResource(R.string.done_title))
         if (summary != null) {
             val passes = if (summary.passes == 0) {
@@ -147,12 +146,11 @@ fun DoneScreen(summary: Summary?, studiedToday: Long, onHome: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
-            stringResource(R.string.studied_today, duration(studiedToday)),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+        Spacer(Modifier.weight(1f))
     }
 }
+
+@Composable
+private fun bigNumber() = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 104.sp)
 
 private fun clock(millis: Long) = DateUtils.formatElapsedTime((millis + 999) / 1000)

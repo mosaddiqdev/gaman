@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -18,16 +19,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.core.Rules
 
 @Composable
 fun SettingsScreen(
+    username: String,
     missingPermissions: Int,
+    uninstallBlocked: Boolean,
     emergencyNames: String,
     exam: String,
+    onName: () -> Unit,
     onPermissions: () -> Unit,
+    onUninstallBlock: () -> Unit,
     onEmergency: () -> Unit,
     onGoal: () -> Unit,
     onOffline: () -> Unit,
@@ -35,6 +41,11 @@ fun SettingsScreen(
 ) {
     Page(actions = { KeyButton(stringResource(R.string.done), onDone) }) {
         Title(stringResource(R.string.settings))
+        ListRow(
+            stringResource(R.string.username),
+            Modifier.clickable(onClick = onName),
+            detail = username.ifEmpty { stringResource(R.string.not_set) },
+        )
         ListRow(
             stringResource(R.string.permissions_row),
             Modifier.clickable(onClick = onPermissions),
@@ -59,6 +70,11 @@ fun SettingsScreen(
             Modifier.clickable(onClick = onOffline),
             detail = stringResource(R.string.offline_row_help),
         )
+        ListRow(
+            stringResource(R.string.perm_admin),
+            Modifier.toggleable(value = uninstallBlocked, role = Role.Switch) { onUninstallBlock() },
+            detail = stringResource(R.string.admin_explanation),
+        ) { CheckMark(uninstallBlocked) }
     }
 }
 

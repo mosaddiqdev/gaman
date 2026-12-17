@@ -28,7 +28,6 @@
     <string name="permissions_row">Permissions</string>
     <string name="picker_title">What do you need?</string>
     <string name="picker_help">Phone and clock always open.</string>
-    <string name="settings_locked">Settings is always locked during a session.</string>
     <string name="search">Search apps</string>
     <string name="done">Done</string>
     <string name="loading">Loading your apps…</string>
@@ -54,8 +53,6 @@
     <string name="perm_battery">Run without battery limits</string>
     <string name="perm_battery_why">Recommended. Stops the phone closing the lock.</string>
     <string name="perm_admin">Block uninstalling</string>
-    <string name="perm_admin_why">Optional. Makes Study Lock a device admin.</string>
-    <string name="admin_off">Turn off uninstall blocking</string>
     <string name="admin_explanation">Only stops Study Lock being uninstalled. It cannot wipe, lock or read your phone. Turn it off before uninstalling.</string>
     <string name="allow">Allow</string>
     <string name="allowed">On</string>
@@ -88,11 +85,9 @@
     <string name="edit">Edit</string>
     <string name="change">Change</string>
     <string name="sessions">Sessions</string>
-    <string name="sessions_help">Save one, or schedule it</string>
     <string name="sessions_explanation">Ones with a time range lock the phone by themselves.</string>
     <string name="next_session">Next: %1$s, %2$s %3$s</string>
     <string name="new_session">New session</string>
-    <string name="edit_session">Edit session</string>
     <string name="session_name">Name, like Physics revision</string>
     <string name="default_session_name">Study session</string>
     <string name="apps_allowed">Apps allowed</string>
@@ -147,4 +142,16 @@
         <item quantity="other">%1$d passes used.</item>
     </plurals>
     <string name="save_and_lock">Save and lock now</string>
+    <string name="next">Continue</string>
+    <string name="name_title">What should friends call you?</string>
+    <string name="name_help">No email or password. Just a name.</string>
+    <string name="name_placeholder">your name</string>
+    <string name="name_rule">3 to 20 small letters, numbers or _</string>
+    <string name="username">Username</string>
+    <string name="not_set">Not set</string>
+    <string name="perm_alarm">Alarms</string>
+    <string name="perm_alarm_why">So schedules start on time</string>
+    <string name="ends_at_slide">Slide to set the time. Ends at %1$s.</string>
+    <string name="name_session">Name this session</string>
+    <string name="always_locked">Always locked in a session</string>
 </resources>
