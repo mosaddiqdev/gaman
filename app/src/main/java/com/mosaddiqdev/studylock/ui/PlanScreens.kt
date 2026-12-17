@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.core.Plan
 import com.mosaddiqdev.studylock.core.Schedule
@@ -154,7 +155,13 @@ fun EditSessionScreen(
         ListRow(
             appNames.ifEmpty { stringResource(R.string.none_chosen) },
             Modifier.clickable(onClick = onApps),
-        ) { Text(stringResource(R.string.edit), style = MaterialTheme.typography.bodyMedium) }
+        ) {
+            Text(
+                stringResource(R.string.edit),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Label(stringResource(R.string.timing))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,6 +275,6 @@ private fun NameHeading(name: String, placeholder: String, onChange: (String) ->
 private fun TimeWell(label: String, time: String, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.well().clickable(onClick = onClick).fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(time, style = MaterialTheme.typography.headlineLarge.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize * 1.4f))
+        Text(time, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 34.sp), maxLines = 1)
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mosaddiqdev.studylock.R
@@ -47,7 +48,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
         Spacer(Modifier.weight(1f).heightIn(min = 32.dp))
         Text(
             stringResource(R.string.welcome_title),
-            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 52.sp),
+            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 52.sp, lineHeight = 54.sp),
             modifier = Modifier.semantics { heading() },
         )
         Text(
@@ -69,7 +70,8 @@ fun UsernameScreen(initial: String, onDone: (String) -> Unit) {
             name,
             { typed -> name = typed.lowercase().filter { it.isLetterOrDigit() || it == '_' }.take(20) },
             stringResource(R.string.name_placeholder),
-            Modifier.padding(top = 12.dp),
+            Modifier.padding(top = 12.dp).heightIn(min = 64.dp),
+            textStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium),
         )
         Text(
             stringResource(R.string.name_rule),

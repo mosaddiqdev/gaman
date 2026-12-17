@@ -8,6 +8,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RulesTest {
+    @org.junit.Test fun writesCountdownsAndTotals() {
+        org.junit.Assert.assertEquals("5:00", Rules.clock(300_000))
+        org.junit.Assert.assertEquals("32:08", Rules.clock(1_927_001))
+        org.junit.Assert.assertEquals("2:00:00", Rules.clock(7_200_000))
+        org.junit.Assert.assertEquals("2:00", Rules.hoursAndMinutes(7_200_000))
+        org.junit.Assert.assertEquals("0:45", Rules.hoursAndMinutes(2_700_000))
+    }
+
     @org.junit.Test fun namesAreShortAndPlain() {
         org.junit.Assert.assertTrue(Rules.isValidName("mosaddiq_07"))
         for (bad in listOf("ab", "Rahim", "two words", "a".repeat(21))) {

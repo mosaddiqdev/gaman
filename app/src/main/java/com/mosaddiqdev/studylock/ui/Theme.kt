@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.mosaddiqdev.studylock.R
 
@@ -40,6 +41,7 @@ private fun heading(size: Int, weight: FontWeight) = TextStyle(
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = (size * 1.2f).sp,
+    letterSpacing = if (size >= 32) (-0.025).em else 0.em,
     lineBreak = LineBreak.Heading.copy(strategy = LineBreak.Strategy.Balanced),
 )
 

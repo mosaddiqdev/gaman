@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,7 +32,9 @@ fun PickerScreen(
     onDone: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val matches = apps?.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    // Chosen ones start at the top. The order then holds still while ticking.
+    val sorted = remember(apps) { apps?.sortedBy { it.packageName !in chosen } }
+    val matches = sorted?.filter { it.label.contains(query.trim(), ignoreCase = true) }
 
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f)) {

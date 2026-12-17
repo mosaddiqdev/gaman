@@ -1,7 +1,6 @@
 package com.mosaddiqdev.studylock.ui
 
 import android.text.format.DateFormat
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -59,7 +58,7 @@ fun RunningScreen(
             when {
                 wait == null -> TextButton(onClick = onAskToEnd) { Text(stringResource(R.string.end_early), color = muted) }
                 wait > 0 -> {
-                    Text(stringResource(R.string.end_in, clock(wait)), color = muted)
+                    Text(stringResource(R.string.end_in, Rules.clock(wait)), color = muted)
                     KeyButton(stringResource(R.string.keep_studying), onKeepGoing)
                 }
                 else -> {
@@ -76,14 +75,14 @@ fun RunningScreen(
             modifier = Modifier.padding(top = 16.dp),
         )
         Spacer(Modifier.weight(1f).heightIn(min = 32.dp))
-        Text(clock(session.remaining), style = bigNumber())
+        BigNumber(Rules.clock(session.remaining))
         Text(
             stringResource(R.string.ends_at, DateFormat.getTimeFormat(context).format(Date(session.endsAt))),
             color = muted,
             modifier = Modifier.padding(bottom = 32.dp),
         )
         if (session.passApp != null) {
-            Text(stringResource(R.string.pass_open, clock(session.passRemaining)), Modifier.padding(bottom = 12.dp))
+            Text(stringResource(R.string.pass_open, Rules.clock(session.passRemaining)), Modifier.padding(bottom = 12.dp))
         }
         apps.forEach { app ->
             ListRow(
@@ -109,7 +108,7 @@ fun PassScreen(apps: List<AppInfo>, passesLeft: Int, onUse: (AppInfo) -> Unit, o
         },
     ) {
         Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
-        Text(clock(Rules.PASS_LENGTH), style = bigNumber())
+        BigNumber(Rules.clock(Rules.PASS_LENGTH))
         Title(stringResource(R.string.pass_title), pluralStringResource(R.plurals.passes_left, passesLeft, passesLeft))
         Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -127,7 +126,7 @@ fun DoneScreen(summary: Summary?, onHome: () -> Unit) {
 
     Page(actions = { KeyButton(stringResource(R.string.back_home), onHome) }) {
         Spacer(Modifier.weight(1f))
-        Text(clock(summary?.studied ?: 0), style = bigNumber())
+        BigNumber(Rules.hoursAndMinutes(summary?.studied ?: 0))
         Title(stringResource(R.string.done_title))
         if (summary != null) {
             val passes = if (summary.passes == 0) {
@@ -150,7 +149,14 @@ fun DoneScreen(summary: Summary?, onHome: () -> Unit) {
     }
 }
 
+/** A countdown always on one line: smaller once it has hours in it. */
 @Composable
-private fun bigNumber() = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 104.sp)
-
-private fun clock(millis: Long) = DateUtils.formatElapsedTime((millis + 999) / 1000)
+private fun BigNumber(text: String) {
+    val size = if (text.length > 5) 72.sp else 96.sp
+    Text(
+        text,
+        style = MaterialTheme.typography.displayLarge.copy(fontSize = size, lineHeight = 104.sp),
+        maxLines = 1,
+        softWrap = false,
+    )
+}

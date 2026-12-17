@@ -8,7 +8,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.provider.Settings
-import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -20,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.mosaddiqdev.studylock.R
+import com.mosaddiqdev.studylock.core.Rules
 import kotlin.math.ceil
 
 /**
@@ -135,7 +135,7 @@ class LockOverlay(private val context: Context) {
     }
 
     fun update(remaining: Long, length: Long) {
-        countdown?.text = DateUtils.formatElapsedTime((remaining + 999) / 1000)
+        countdown?.text = Rules.clock(remaining)
         ruler?.fraction = remaining.toFloat() / length
     }
 
@@ -201,7 +201,7 @@ class LockOverlay(private val context: Context) {
             paint.strokeWidth = 2 * density
             for (tick in 1..TICKS) {
                 paint.color = if (tick <= lit) TEXT else UNLIT
-                val tall = height * if (tick % 6 == 0) 0.7f else 0.42f
+                val tall = height * 0.42f
                 val x = gap * (tick - 0.5f)
                 canvas.drawLine(x, height - density, x, height - tall, paint)
             }

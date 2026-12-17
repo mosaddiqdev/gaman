@@ -17,7 +17,7 @@
     <string name="minutes">%1$d min</string>
     <string name="hours_minutes">%1$d h %2$d min</string>
     <string name="ends_at">Ends at %1$s</string>
-    <string name="lock_for">Lock for %1$d min</string>
+    <string name="lock_for">Lock for %1$d minutes</string>
     <string name="set_up">Set up permissions</string>
     <string name="none_chosen">Only phone and clock</string>
     <string name="emergency_apps">Emergency apps</string>
@@ -47,13 +47,13 @@
     <string name="perm_usage">See which app is open</string>
     <string name="perm_usage_why">So it knows when to lock</string>
     <string name="perm_overlay">Show over other apps</string>
-    <string name="perm_overlay_why">To put the lock screen on top</string>
-    <string name="perm_notify">Send notifications</string>
+    <string name="perm_overlay_why">To draw the lock screen</string>
+    <string name="perm_notify">Notifications</string>
     <string name="perm_notify_why">Shows the time left</string>
-    <string name="perm_battery">Run without battery limits</string>
-    <string name="perm_battery_why">Recommended. Stops the phone closing the lock.</string>
+    <string name="perm_battery">No battery limits</string>
+    <string name="perm_battery_why">So the phone doesn’t stop it</string>
     <string name="perm_admin">Block uninstalling</string>
-    <string name="admin_explanation">Only stops Study Lock being uninstalled. It cannot wipe, lock or read your phone. Turn it off before uninstalling.</string>
+    <string name="admin_explanation">It can’t wipe or read your phone. Turn off to uninstall.</string>
     <string name="allow">Allow</string>
     <string name="allowed">On</string>
     <string name="restricted_help">Greyed out? Open app info, tap the ⋮ menu, choose “Allow restricted settings”, then come back.</string>

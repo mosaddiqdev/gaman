@@ -1,5 +1,7 @@
 package com.mosaddiqdev.studylock.core
 
+import java.util.Locale
+
 /** Study rules in plain Kotlin, so they can be tested without a phone. Times are in milliseconds. */
 object Rules {
     const val PASSES_PER_DAY = 2
@@ -40,6 +42,20 @@ object Rules {
             day--
         }
         return run
+    }
+
+    /** A countdown like 5:00, 32:08 or 1:32:08, rounded up to the next second. */
+    fun clock(millis: Long): String {
+        val seconds = (millis + 999) / 1000
+        val rest = "%02d".format(Locale.ROOT, seconds % 60)
+        if (seconds < 3600) return "${seconds / 60}:$rest"
+        return "${seconds / 3600}:${"%02d".format(Locale.ROOT, seconds / 60 % 60)}:$rest"
+    }
+
+    /** Time studied as hours and minutes, like 2:00. */
+    fun hoursAndMinutes(millis: Long): String {
+        val minutes = millis / 60_000
+        return "${minutes / 60}:${"%02d".format(Locale.ROOT, minutes % 60)}"
     }
 
     /** Small letters, numbers and underscores, so a name is easy to say and share. */

@@ -133,6 +133,17 @@ class ScreensTest {
         DoneScreen(Summary("Physics revision", 7_200_000, 1_800_000_000_000, 1_800_007_200_000, 0)) {}
     }
 
+    @Test fun s08RunningLong() = shot("08-running-long") {
+        val session = SessionState("Physics revision", emptySet(), 1_800_000_000_000, 5_528_000, 7_200_000, null, 0, null)
+        RunningScreen(session, open, 2, true, {}, {}, {}, {}, {})
+    }
+
+    @Test fun extraSessions() = shot("extra-sessions") {
+        SessionsScreen(listOf(evening, Plan("b", "Maths practice", emptySet(), Timing.Length(60))), null, {}, {}, {}, {})
+    }
+
+    @Test fun extraGoal() = shot("extra-goal") { GoalScreen(Profile("JEE", null, "I want that rank.")) {} }
+
     @Test fun s18Pass() = shot("18-pass") { PassScreen(open, 1, {}, {}) }
 
     @Test fun s19Settings() = shot("19-settings") {

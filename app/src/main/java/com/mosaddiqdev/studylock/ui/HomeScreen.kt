@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -100,7 +101,7 @@ fun HomeScreen(
             )
         }
 
-        Spacer(Modifier.weight(1f).heightIn(min = 32.dp))
+        Spacer(Modifier.height(64.dp))
         Row {
             Text("$minutes", style = MaterialTheme.typography.displayLarge.copy(fontSize = 104.sp, lineHeight = 112.sp), modifier = Modifier.alignByBaseline())
             Text(stringResource(R.string.min), color = muted, modifier = Modifier.alignByBaseline().padding(start = 10.dp))
