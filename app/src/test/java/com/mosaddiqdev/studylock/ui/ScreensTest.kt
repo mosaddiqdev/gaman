@@ -18,6 +18,7 @@ import com.mosaddiqdev.studylock.data.Profile
 import com.mosaddiqdev.studylock.data.SessionState
 import com.mosaddiqdev.studylock.data.Summary
 import com.mosaddiqdev.studylock.lock.LockOverlay
+import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -121,7 +122,11 @@ class ScreensTest {
         fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
         view.measure(exactly(780), exactly(1688))
         view.layout(0, 0, 780, 1688)
-        view.captureRoboImage("build/screens/09-blocked.png")
+        // It is not attached to a window here, so draw it into a picture ourselves.
+        val picture = Bitmap.createBitmap(780, 1688, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(picture))
+        val file = File("build/screens/09-blocked.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun s10Done() = shot("10-done") {
