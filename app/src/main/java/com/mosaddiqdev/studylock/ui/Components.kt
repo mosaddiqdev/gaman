@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +28,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.studylock.R
@@ -147,27 +151,101 @@ fun ListRow(
 }
 
 @Composable
+fun CheckMark(checked: Boolean) {
+    val shape = RoundedCornerShape(9.dp)
+    val look = if (checked) {
+        Modifier.background(LightFace, shape)
+    } else {
+        Modifier.border(2.dp, MaterialTheme.colorScheme.outline, shape)
+    }
+    Box(Modifier.size(28.dp).then(look), contentAlignment = Alignment.Center) {
+        if (checked) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(5.dp),
+            )
+        }
+    }
+}
+
+@Composable
 fun CheckRow(title: String, icon: ImageBitmap, checked: Boolean, onChange: (Boolean) -> Unit) {
     ListRow(
         title = title,
         icon = icon,
         modifier = Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange),
+    ) { CheckMark(checked) }
+}
+
+/** A small key that is either chosen or not. */
+@Composable
+fun Chip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    role: Role = Role.RadioButton,
+    padding: Dp = 16.dp,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (selected) LightFace else DarkFace)
+            .innerShadow(shape, Shadow(radius = 0.dp, color = if (selected) Color.White else Color(0x14FFFFFF), offset = DpOffset(0.dp, 1.dp)))
+            .innerShadow(shape, Shadow(radius = 3.dp, color = Color(0x26000000), offset = DpOffset(0.dp, (-2).dp)))
+            .selectable(selected, role = role, onClick = onClick)
+            .padding(horizontal = padding),
     ) {
-        val shape = RoundedCornerShape(9.dp)
-        val look = if (checked) {
-            Modifier.background(LightFace, shape)
-        } else {
-            Modifier.border(2.dp, MaterialTheme.colorScheme.outline, shape)
-        }
-        Box(Modifier.size(28.dp).then(look), contentAlignment = Alignment.Center) {
-            if (checked) {
-                Icon(
-                    painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.padding(5.dp),
-                )
-            }
-        }
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        )
     }
+}
+
+/** A sunken surface for something you read or fill in. */
+fun Modifier.well(): Modifier {
+    val shape = RoundedCornerShape(18.dp)
+    return clip(shape)
+        .background(Color(0xFF151517))
+        .innerShadow(shape, Shadow(radius = 6.dp, color = Color(0x80000000), offset = DpOffset(0.dp, 2.dp)))
+}
+
+@Composable
+fun Field(
+    value: String,
+    onChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+) {
+    TextField(
+        value = value,
+        onValueChange = onChange,
+        placeholder = { Text(placeholder) },
+        singleLine = singleLine,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = modifier.fillMaxWidth().well(),
+    )
+}
+
+@Composable
+fun Label(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp).semantics { heading() },
+    )
 }

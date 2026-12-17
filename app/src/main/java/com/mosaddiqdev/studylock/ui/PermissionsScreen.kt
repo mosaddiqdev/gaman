@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.data.Permissions
@@ -71,13 +74,14 @@ fun PermissionsScreen(permissions: Permissions, onChanged: () -> Unit, onDone: (
 
 @Composable
 private fun PermissionRow(title: Int, reason: Int, granted: Boolean, onAllow: () -> Unit) {
-    ListRow(title = stringResource(title), detail = stringResource(reason)) {
-        if (granted) {
-            Text(stringResource(R.string.allowed), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            TextButton(onClick = onAllow) { Text(stringResource(R.string.allow)) }
-        }
-    }
+    val state = stringResource(if (granted) R.string.allowed else R.string.not_allowed)
+    ListRow(
+        title = stringResource(title),
+        detail = stringResource(reason),
+        modifier = Modifier
+            .clickable(enabled = !granted, onClickLabel = stringResource(R.string.allow), onClick = onAllow)
+            .semantics { stateDescription = state },
+    ) { CheckMark(granted) }
 }
 
 private fun Context.packageUri() = Uri.parse("package:$packageName")

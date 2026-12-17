@@ -31,22 +31,28 @@ class LockService : Service() {
 
     private val tick = object : Runnable {
         override fun run() {
-            val session = store.session()
+            var session = store.session()
             if (!session.running) {
-                stopSelf()
-                return
+                // Arms the next alarm, and starts a session that follows straight on.
+                overlay.hide()
+                Scheduler.sync(this@LockService)
+                session = store.session()
+                if (!session.running) {
+                    stopSelf()
+                    return
+                }
             }
             val screenOn = getSystemService(PowerManager::class.java).isInteractive
             if (screenOn) {
                 val onScreen = apps.read()
-                val blocked = onScreen.firstOrNull { blocklist.blocks(it, session.passApp) }
+                val blocked = onScreen.firstOrNull { blocklist.blocks(it, session.apps, session.passApp) }
                 when {
                     // Never sit on top of a phone call or a ringing alarm.
                     inPhoneCall() -> overlay.hide()
                     blocked != null -> block(blocked)
                     onScreen.any(blocklist::isUrgent) -> overlay.hide()
                 }
-                overlay.update(session.remaining)
+                overlay.update(session.remaining, session.length)
             }
             handler.postDelayed(this, if (screenOn) 500L else 2_000L)
         }
@@ -69,12 +75,14 @@ class LockService : Service() {
         // Leaving the app pauses games and videos, which an overlay alone would not.
         goHome()
         if (overlay.isShowing) return
-        val canPass = store.emergencyApps.isNotEmpty() && Rules.passesLeft(store.day()) > 0
+        val passes = if (store.emergencyApps.isEmpty()) 0 else Rules.passesLeft(store.day())
         overlay.show(
             appName = blocklist.label(packageName),
+            sessionName = store.session().name.ifEmpty { getString(R.string.quick_session) },
+            passesLeft = passes,
             motivation = motivation(),
             onDismiss = { openStudyLock(pass = false) },
-            onPass = if (canPass) ({ openStudyLock(pass = true) }) else null,
+            onPass = { openStudyLock(pass = true) },
         )
     }
 

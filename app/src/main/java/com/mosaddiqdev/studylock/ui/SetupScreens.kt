@@ -2,11 +2,13 @@ package com.mosaddiqdev.studylock.ui
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.data.Profile
 import java.time.LocalDate
@@ -27,13 +32,25 @@ import java.time.format.FormatStyle
 
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
-    Page(actions = { KeyButton(stringResource(R.string.get_started), onStart) }) {
-        Image(
-            painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = null,
-            modifier = Modifier.padding(top = 48.dp).size(128.dp),
-        )
-        Title(stringResource(R.string.welcome_title), stringResource(R.string.welcome_help))
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.padding(top = 32.dp).size(112.dp),
+            )
+            Text(
+                stringResource(R.string.welcome_title),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 52.sp),
+                modifier = Modifier.padding(top = 96.dp).semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.welcome_help),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+        KeyButton(stringResource(R.string.get_started), onStart, Modifier.padding(vertical = 12.dp))
     }
 }
 
@@ -52,13 +69,7 @@ fun GoalScreen(initial: Profile, onSave: (Profile) -> Unit) {
         },
     ) {
         Title(stringResource(R.string.goal_title), stringResource(R.string.goal_help))
-        OutlinedTextField(
-            value = exam,
-            onValueChange = { exam = it.take(30) },
-            label = { Text(stringResource(R.string.exam_name)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Field(exam, { exam = it.take(30) }, stringResource(R.string.exam_name))
         val chosen = examDay?.let(LocalDate::ofEpochDay)
         TextButton(
             onClick = {
@@ -75,12 +86,7 @@ fun GoalScreen(initial: Profile, onSave: (Profile) -> Unit) {
                     ?: stringResource(R.string.pick_exam_date),
             )
         }
-        OutlinedTextField(
-            value = reason,
-            onValueChange = { reason = it.take(80) },
-            label = { Text(stringResource(R.string.reason)) },
-            supportingText = { Text(stringResource(R.string.reason_help), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Field(reason, { reason = it.take(80) }, stringResource(R.string.reason), singleLine = false)
+        Label(stringResource(R.string.reason_help))
     }
 }
