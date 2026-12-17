@@ -1,25 +1,51 @@
 <resources>
     <string name="app_name">Study Lock</string>
-    <string name="home_title">Choose what stays open</string>
-    <string name="home_help">Phone and clock always stay open. Everything you don’t choose stays closed.</string>
-    <string name="home_none">No apps chosen yet.</string>
-    <string name="choose_apps">Choose apps</string>
-    <string name="change_apps">Change apps</string>
+    <string name="get_started">Get started</string>
+    <string name="welcome_title">Your phone, closed until you’re done.</string>
+    <string name="welcome_help">You pick what stays open. Everything else waits.</string>
+    <string name="goal_title">What are you studying for?</string>
+    <string name="goal_help">Optional. It shows on your home and lock screens.</string>
+    <string name="exam_name">Exam name</string>
+    <string name="pick_exam_date">Pick the exam date</string>
+    <string name="reason">Why it matters to you</string>
+    <string name="reason_help">In your own words. You’ll read it when you try to leave.</string>
+    <string name="save">Save</string>
+    <string name="skip">Skip</string>
+    <string name="home_title">Ready to study?</string>
+    <string name="exam_fallback">your exam</string>
+    <string name="studied_today">%1$s studied today</string>
+    <string name="min">min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="ends_at">Ends at %1$s</string>
+    <string name="lock_for">Lock for %1$d min</string>
+    <string name="set_up">Set up permissions</string>
+    <string name="open_apps">Apps that stay open</string>
+    <string name="none_chosen">Only phone and clock</string>
+    <string name="emergency_apps">Emergency apps</string>
+    <string name="emergency_none">Choose what a pass may open, %1$d a day</string>
+    <string name="emergency_help">An emergency pass can open one of these for 5 minutes. Keep the list short.</string>
+    <string name="my_goal">My goal</string>
+    <string name="goal_row_help">Add your exam and reason</string>
+    <string name="permissions_row">Permissions</string>
     <string name="picker_title">What stays open?</string>
+    <string name="picker_help">Phone and clock always open.</string>
+    <string name="settings_locked">Settings is always locked during a session.</string>
     <string name="search">Search apps</string>
     <string name="done">Done</string>
     <string name="loading">Loading your apps…</string>
     <string name="no_match">No app matches that name.</string>
-    <plurals name="selected_count">
-        <item quantity="one">%1$d app chosen</item>
-        <item quantity="other">%1$d apps chosen</item>
-    </plurals>
-    <string name="lock_now">Lock my phone</string>
-    <string name="set_up">Set up permissions</string>
-    <string name="minutes">%1$d min</string>
     <string name="time_left">left in this session</string>
-    <string name="session_help">Only your chosen apps, phone and clock will open.</string>
-    <string name="stop_test">Stop session (test build only)</string>
+    <string name="end_early">End early</string>
+    <string name="end_in">You can end in %1$s</string>
+    <string name="keep_studying">Keep studying</string>
+    <string name="end_now">End session now</string>
+    <string name="pass_title">Which app do you need?</string>
+    <string name="pass_open">Emergency app open for %1$s</string>
+    <string name="open_for_five">Open for 5 minutes</string>
+    <string name="cancel">Cancel</string>
+    <string name="done_title">Done. The phone is yours.</string>
+    <string name="back_home">Back home</string>
     <string name="permissions_title">Let it do its job</string>
     <string name="permissions_help">Android asks you to switch these on yourself.</string>
     <string name="perm_usage">See which app is open</string>
@@ -30,6 +56,10 @@
     <string name="perm_notify_why">Shows the time left</string>
     <string name="perm_battery">Run without battery limits</string>
     <string name="perm_battery_why">Recommended. Stops the phone closing the lock.</string>
+    <string name="perm_admin">Block uninstalling</string>
+    <string name="perm_admin_why">Optional. Makes Study Lock a device admin.</string>
+    <string name="admin_off">Turn off uninstall blocking</string>
+    <string name="admin_explanation">Only stops Study Lock being uninstalled. It cannot wipe, lock or read your phone. Turn it off before uninstalling.</string>
     <string name="allow">Allow</string>
     <string name="allowed">On</string>
     <string name="restricted_help">Greyed out? Open app info, tap the ⋮ menu, choose “Allow restricted settings”, then come back.</string>
@@ -37,6 +67,23 @@
     <string name="brand_help">On Xiaomi, Oppo, Vivo or Realme, also turn on Autostart and “pop-up windows in background” in app info.</string>
     <string name="blocked_message">%1$s stays closed while you study.</string>
     <string name="back_to_studying">Back to studying</string>
+    <string name="emergency_pass">Use an emergency pass</string>
     <string name="notification_title">Study session on</string>
     <string name="channel_name">Study session</string>
+    <plurals name="days_to_exam">
+        <item quantity="one">%2$d day to %1$s</item>
+        <item quantity="other">%2$d days to %1$s</item>
+    </plurals>
+    <plurals name="days_without_pass">
+        <item quantity="one">%1$d study day without a pass</item>
+        <item quantity="other">%1$d study days in a row without a pass</item>
+    </plurals>
+    <plurals name="pass_button">
+        <item quantity="one">Emergency pass, %1$d left</item>
+        <item quantity="other">Emergency pass, %1$d left</item>
+    </plurals>
+    <plurals name="passes_left">
+        <item quantity="one">%1$d pass left today.</item>
+        <item quantity="other">%1$d passes left today.</item>
+    </plurals>
 </resources>

@@ -31,7 +31,7 @@ jobs:
           else
             echo "::warning::No signing key set, so this APK will not install over an older one."
           fi
-      - run: gradle :app:lintDebug :app:assembleDebug
+      - run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v6

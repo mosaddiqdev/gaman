@@ -12,8 +12,8 @@ android {
         applicationId = "com.mosaddiqdev.studylock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
     // CI signs with one fixed key so a new APK installs over the old one.
     val keystore = System.getenv("KEYSTORE_FILE")
@@ -35,6 +35,7 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation(platform("androidx.compose:compose-bom:2025.09.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.animation:animation")

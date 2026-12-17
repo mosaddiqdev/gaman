@@ -1,10 +1,9 @@
-package com.mosaddiqdev.studylock
+package com.mosaddiqdev.studylock.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -12,6 +11,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.sp
+import com.mosaddiqdev.studylock.R
 
 // Warm charcoal neutrals. Screens use the role names, never these hex values.
 private val Colors = darkColorScheme(
@@ -26,8 +26,6 @@ private val Colors = darkColorScheme(
     outline = Color(0xFF6E6E73),
     outlineVariant = Color(0xFF2A2A2D),
 )
-
-val PrimaryGradient = Brush.linearGradient(0.3f to Color.White, 1f to Color(0xFFD6D6DA))
 
 private val Figtree = FontFamily(
     Font(R.font.figtree_regular, FontWeight.Normal),

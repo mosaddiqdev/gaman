@@ -1,4 +1,4 @@
-package com.mosaddiqdev.studylock
+package com.mosaddiqdev.studylock.lock
 
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager

@@ -1,9 +1,16 @@
 # Study Lock
 
-Android app that locks your phone while you study. A friend holds the password.
+Android app that locks your phone while you study.
 
-You can choose which apps stay open and lock the rest for a set time. There is no friend password yet. See [the plan](docs/PLAN.md).
+Works today: choose allowed apps, lock for a set time, emergency passes, a five minute wait
+to end early, exam countdown and study totals, optional uninstall blocking.
+
+Not built yet: saved and repeating sessions, friend key holder, unlock requests.
 
 ## Get the APK
 
 Open **Actions**, pick the latest **Build APK** run and download `study-lock-apk`.
+
+## Docs
+
+[Plan](docs/PLAN.md) · [Lock engine and test cases](docs/LOCK_ENGINE.md)

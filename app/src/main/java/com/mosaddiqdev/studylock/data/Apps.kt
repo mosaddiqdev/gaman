@@ -1,4 +1,4 @@
-package com.mosaddiqdev.studylock
+package com.mosaddiqdev.studylock.data
 
 import android.content.Context
 import android.content.Intent
@@ -26,16 +26,3 @@ fun installedApps(context: Context): List<AppInfo> {
         .sortedBy { it.label.lowercase() }
 }
 
-class AllowedApps(context: Context) {
-    private val preferences = context.getSharedPreferences("rules", Context.MODE_PRIVATE)
-
-    fun load(): Set<String> = preferences.getStringSet(KEY, emptySet()).orEmpty().toSet()
-
-    fun save(packages: Set<String>) {
-        preferences.edit().putStringSet(KEY, packages).apply()
-    }
-
-    private companion object {
-        const val KEY = "allowed_apps"
-    }
-}

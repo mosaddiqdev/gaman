@@ -1,4 +1,4 @@
-package com.mosaddiqdev.studylock
+package com.mosaddiqdev.studylock.lock
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -15,32 +15,37 @@ import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.mosaddiqdev.studylock.MainActivity
+import com.mosaddiqdev.studylock.R
+import com.mosaddiqdev.studylock.core.Rules
+import com.mosaddiqdev.studylock.data.Store
 
 /** Watches the screen while a session runs and covers blocked apps. */
 class LockService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private val session by lazy { Session(this) }
+    private val store by lazy { Store(this) }
     private val apps by lazy { ForegroundApps(this) }
     private val overlay by lazy { LockOverlay(this) }
     private lateinit var blocklist: Blocklist
 
     private val tick = object : Runnable {
         override fun run() {
-            val remaining = session.remainingMillis()
-            if (remaining == 0L) {
+            val session = store.session()
+            if (!session.running) {
                 stopSelf()
                 return
             }
             val screenOn = getSystemService(PowerManager::class.java).isInteractive
             if (screenOn) {
                 val onScreen = apps.read()
-                val blocked = onScreen.firstOrNull(blocklist::blocks)
+                val blocked = onScreen.firstOrNull { blocklist.blocks(it, session.passApp) }
                 when {
-                    // Never sit on top of a call or a ringing alarm.
-                    inCall() || onScreen.any(blocklist::isUrgent) -> overlay.hide()
+                    // Never sit on top of a phone call or a ringing alarm.
+                    inPhoneCall() -> overlay.hide()
                     blocked != null -> block(blocked)
+                    onScreen.any(blocklist::isUrgent) -> overlay.hide()
                 }
-                overlay.update(remaining)
+                overlay.update(session.remaining)
             }
             handler.postDelayed(this, if (screenOn) 500L else 2_000L)
         }
@@ -54,12 +59,39 @@ class LockService : Service() {
         return START_STICKY
     }
 
-    private fun inCall() = getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
+    private fun inPhoneCall(): Boolean {
+        val mode = getSystemService(AudioManager::class.java).mode
+        return mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL
+    }
 
     private fun block(packageName: String) {
         // Leaving the app pauses games and videos, which an overlay alone would not.
         goHome()
-        overlay.show(blocklist.label(packageName), onDismiss = ::goHome)
+        val canPass = store.emergencyApps.isNotEmpty() && Rules.passesLeft(store.day()) > 0
+        overlay.show(
+            appName = blocklist.label(packageName),
+            motivation = motivation(),
+            onDismiss = { openStudyLock(pass = false) },
+            onPass = if (canPass) ({ openStudyLock(pass = true) }) else null,
+        )
+    }
+
+    private fun motivation(): String {
+        val profile = store.profile
+        val days = Rules.daysUntil(profile.examDay, store.today())
+        val countdown = days?.let {
+            val exam = profile.exam.ifEmpty { getString(R.string.exam_fallback) }
+            resources.getQuantityString(R.plurals.days_to_exam, it.toInt(), exam, it.toInt())
+        }
+        return listOfNotNull(profile.reason.ifEmpty { null }, countdown).joinToString("\n")
+    }
+
+    private fun openStudyLock(pass: Boolean) {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_PASS, pass)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        )
     }
 
     private fun goHome() {
@@ -80,7 +112,7 @@ class LockService : Service() {
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(getString(R.string.notification_title))
             .setContentIntent(open)
-            .setWhen(System.currentTimeMillis() + session.remainingMillis())
+            .setWhen(System.currentTimeMillis() + store.session().remaining)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setOngoing(true)
@@ -100,7 +132,6 @@ class LockService : Service() {
             ContextCompat.startForegroundService(context, Intent(context, LockService::class.java))
 
         fun stop(context: Context) {
-            Session(context).stop()
             context.stopService(Intent(context, LockService::class.java))
         }
     }

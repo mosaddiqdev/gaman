@@ -1,4 +1,4 @@
-package com.mosaddiqdev.studylock
+package com.mosaddiqdev.studylock.data
 
 import android.app.AppOpsManager
 import android.app.NotificationManager
@@ -7,12 +7,14 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import com.mosaddiqdev.studylock.lock.AdminReceiver
 
 data class Permissions(
     val usageAccess: Boolean,
     val overlay: Boolean,
     val notifications: Boolean,
     val unrestrictedBattery: Boolean,
+    val uninstallBlocked: Boolean,
 ) {
     /** Only these two are required. The others make the lock more reliable. */
     val canLock get() = usageAccess && overlay
@@ -24,6 +26,7 @@ data class Permissions(
             notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
             unrestrictedBattery = context.getSystemService(PowerManager::class.java)
                 .isIgnoringBatteryOptimizations(context.packageName),
+            uninstallBlocked = AdminReceiver.isActive(context),
         )
 
         @Suppress("DEPRECATION")

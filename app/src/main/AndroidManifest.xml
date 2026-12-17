@@ -27,6 +27,9 @@
         <intent>
             <action android:name="android.intent.action.SHOW_ALARMS" />
         </intent>
+        <intent>
+            <action android:name="android.settings.SETTINGS" />
+        </intent>
     </queries>
 
     <application
@@ -36,6 +39,8 @@
         android:theme="@style/Theme.StudyLock">
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -43,7 +48,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".LockService"
+            android:name=".lock.LockService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -51,11 +56,22 @@
                 android:value="Keeps chosen apps closed during a study session the user started" />
         </service>
         <receiver
-            android:name=".BootReceiver"
+            android:name=".lock.BootReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".lock.AdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
     </application>
