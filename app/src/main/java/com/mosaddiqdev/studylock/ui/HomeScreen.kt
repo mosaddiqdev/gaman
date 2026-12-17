@@ -83,22 +83,24 @@ fun HomeScreen(
         }
 
         // Only what is real: what is coming, their exam and reason, and what they have done.
-        if (nextScheduled != null) Text(nextScheduled, style = small)
-        val days = progress.daysToExam
-        if (days != null) {
-            val exam = profile.exam.ifEmpty { stringResource(R.string.exam_fallback) }
-            Text(pluralStringResource(R.plurals.days_to_exam, days.toInt(), exam, days.toInt()), style = small)
-        }
-        if (profile.reason.isNotEmpty()) Text(profile.reason, style = small, color = muted)
-        if (progress.studiedToday >= 60_000) {
-            Text(stringResource(R.string.studied_today, duration(progress.studiedToday)), style = small, color = muted)
-        }
-        if (progress.daysWithoutPass > 0) {
-            Text(
-                pluralStringResource(R.plurals.days_without_pass, progress.daysWithoutPass, progress.daysWithoutPass),
-                style = small,
-                color = muted,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (nextScheduled != null) Text(nextScheduled, style = small)
+            val days = progress.daysToExam
+            if (days != null) {
+                val exam = profile.exam.ifEmpty { stringResource(R.string.exam_fallback) }
+                Text(pluralStringResource(R.plurals.days_to_exam, days.toInt(), exam, days.toInt()), style = small)
+            }
+            if (profile.reason.isNotEmpty()) Text(profile.reason, style = small, color = muted)
+            if (progress.studiedToday >= 60_000) {
+                Text(stringResource(R.string.studied_today, duration(progress.studiedToday)), style = small, color = muted)
+            }
+            if (progress.daysWithoutPass > 0) {
+                Text(
+                    pluralStringResource(R.plurals.days_without_pass, progress.daysWithoutPass, progress.daysWithoutPass),
+                    style = small,
+                    color = muted,
+                )
+            }
         }
 
         Spacer(Modifier.height(64.dp))
@@ -122,6 +124,8 @@ fun duration(millis: Long): String {
     val minutes = (millis / 60_000).toInt()
     return if (minutes < 60) {
         stringResource(R.string.minutes, minutes)
+    } else if (minutes % 60 == 0) {
+        stringResource(R.string.hours, minutes / 60)
     } else {
         stringResource(R.string.hours_minutes, minutes / 60, minutes % 60)
     }

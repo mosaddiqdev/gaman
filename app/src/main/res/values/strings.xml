@@ -154,4 +154,5 @@
     <string name="ends_at_slide">Slide to set the time. Ends at %1$s.</string>
     <string name="name_session">Name this session</string>
     <string name="always_locked">Always locked in a session</string>
+    <string name="hours">%1$d h</string>
 </resources>
