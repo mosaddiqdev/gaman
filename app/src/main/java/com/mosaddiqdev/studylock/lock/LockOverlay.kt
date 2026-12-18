@@ -78,7 +78,7 @@ class LockOverlay(private val context: Context) {
             gravity = Gravity.CENTER_HORIZONTAL
             letterSpacing = -0.02f
             // Even lines rather than one stranded word.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
         }
         val appIcon = FrameLayout(context).apply {
             background = GradientDrawable().apply { setColor(TILE); cornerRadius = dp(22).toFloat() }
