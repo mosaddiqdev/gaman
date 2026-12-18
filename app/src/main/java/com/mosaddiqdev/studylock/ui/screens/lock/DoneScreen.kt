@@ -45,7 +45,7 @@ fun DoneScreen(summary: Summary?, profile: Profile, progress: Progress, onHome: 
         if (summary != null) {
             Tray {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BigNumber(Rules.clock(summary.studied))
+                    BigNumber(Rules.hoursAndMinutes(summary.studied))
                     Text(
                         stringResource(
                             R.string.done_summary_short,
@@ -68,7 +68,7 @@ fun DoneScreen(summary: Summary?, profile: Profile, progress: Progress, onHome: 
         if (progress.any) {
             Tray {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.studied_today, Rules.hoursAndMinutes(progress.studiedToday)), style = StudioType.row, color = Studio.palette.text)
+                    Text(stringResource(R.string.studied_today, studyTime(androidx.compose.ui.platform.LocalContext.current, progress.studiedToday)), style = StudioType.row, color = Studio.palette.text)
                     WeekBars(progress.week, Modifier.fillMaxWidth())
                 }
             }

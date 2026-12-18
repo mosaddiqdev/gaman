@@ -127,7 +127,7 @@ fun HomeScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            stringResource(R.string.studied_today, Rules.hoursAndMinutes(progress.studiedToday)),
+                            stringResource(R.string.studied_today, studyTime(androidx.compose.ui.platform.LocalContext.current, progress.studiedToday)),
                             style = StudioType.row,
                             color = Studio.palette.text,
                             modifier = Modifier.weight(1f),

@@ -1,6 +1,7 @@
 package com.mosaddiqdev.studylock.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,8 +113,13 @@ fun CodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier = Mo
         ) {
             for (i in 0 until 6) {
                 if (i == 3) Spacer(Modifier.width(6.dp))
+                val active = i == value.length
                 Box(
-                    Modifier.weight(1f).height(64.dp).well(),
+                    Modifier
+                        .weight(1f)
+                        .height(64.dp)
+                        .well()
+                        .then(if (active) Modifier.border(2.dp, Studio.palette.text, WellShape) else Modifier.border(1.dp, Studio.palette.line, WellShape)),
                     contentAlignment = Alignment.Center,
                 ) {
                     val digit = value.getOrNull(i)?.toString().orEmpty()

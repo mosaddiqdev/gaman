@@ -12,3 +12,13 @@ fun clockTime(context: Context, minutes: Int): String {
     }
     return DateFormat.getTimeFormat(context).format(calendar.time)
 }
+
+/** "58 min" or "2 h 58 min". */
+fun studyTime(context: Context, millis: Long): String {
+    val minutes = (millis / 60_000).toInt()
+    return if (minutes < 60) {
+        context.getString(com.mosaddiqdev.studylock.R.string.minutes, minutes)
+    } else {
+        context.getString(com.mosaddiqdev.studylock.R.string.hours_minutes, minutes / 60, minutes % 60)
+    }
+}

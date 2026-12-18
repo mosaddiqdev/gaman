@@ -29,11 +29,10 @@ fun WelcomeScreen(onStart: () -> Unit) {
         Box(Modifier.padding(top = 8.dp).size(64.dp).clip(RoundedCornerShape(18.dp)).background(Studio.palette.tray), contentAlignment = Alignment.Center) {
             Icon(painterResource(Ph.KeyholeFill.res), null, tint = Studio.palette.text, modifier = Modifier.size(32.dp))
         }
-        Spacer(Modifier.height(8.dp))
         // A picture of the lock screen, not a live timer.
         Tray(Modifier.clearAndSetSemantics { }) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text("32:08", style = StudioType.figures(88f), color = Studio.palette.text)
+            Column(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("32:08", style = StudioType.figures(72f), color = Studio.palette.text)
                 DrainRuler(0.62f)
                 Text(stringResource(R.string.welcome_sample), style = StudioType.detail, color = Studio.palette.muted)
             }
@@ -48,7 +47,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
         Spacer(Modifier.weight(1f))
         Text(
             stringResource(R.string.welcome_title),
-            style = StudioType.hero,
+            style = StudioType.hero.copy(fontSize = StudioType.sp(36f), lineHeight = StudioType.sp(39f)),
             color = Studio.palette.text,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp).semantics { heading() },
         )

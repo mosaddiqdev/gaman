@@ -89,20 +89,33 @@ fun AppCell(app: AppInfo, onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Seven small bars, oldest first, today last and brightest. */
+/** Seven bars with their weekday below, oldest first, today last and brightest. */
 @Composable
 fun WeekBars(minutes: List<Long>, modifier: Modifier = Modifier) {
     val top = (minutes.maxOrNull() ?: 0L).coerceAtLeast(1L)
-    Row(modifier.height(56.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+    val today = java.time.LocalDate.now()
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         minutes.forEachIndexed { index, value ->
+            val last = index == minutes.lastIndex
             val fraction = (value.toFloat() / top).coerceIn(0.08f, 1f)
-            Box(
-                Modifier
-                    .width(10.dp)
-                    .fillMaxHeight(fraction)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (index == minutes.lastIndex) Studio.palette.text else Color(0xFF3A3A3D)),
-            )
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.BottomCenter) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(fraction)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (last) Color(0xFFEFEEEB) else Studio.palette.tile),
+                    )
+                }
+                Text(
+                    today.minusDays((minutes.lastIndex - index).toLong()).dayOfWeek
+                        .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+                    style = StudioType.detail.copy(fontSize = StudioType.sp(11f)),
+                    color = if (last) Studio.palette.text else Studio.palette.faint,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

@@ -79,7 +79,7 @@ fun Segmented(
                             if (on) Modifier.innerShadow(pill, Shadow(radius = 0.dp, color = Color(0x14FFFFFF), offset = DpOffset(0.dp, 1.dp))) else Modifier,
                         )
                         .selectable(on, role = Role.Tab, onClick = { onSelect(index) })
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 10.dp),
                 ) {
                     Text(label, style = StudioType.chip, color = if (on) Studio.palette.text else Studio.palette.muted, maxLines = 1)
                 }
