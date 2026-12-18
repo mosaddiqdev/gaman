@@ -58,6 +58,14 @@ function el(tag, props = {}, ...children) {
   return node
 }
 
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 256 256')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.innerHTML = ICONS[name] || ''
+  return svg
+}
+
 function button(label, onClick, className = 'key') {
   const node = el('button', { type: 'button', className, textContent: label })
   node.onclick = async () => {
@@ -68,14 +76,31 @@ function button(label, onClick, className = 'key') {
   return node
 }
 
-const problem = (text) => text && el('p', { textContent: text, role: 'alert' })
+const tile = (name, tone = '', big = false) => el('div', { className: `tile ${tone} ${big ? 'big' : ''}`.trim() }, icon(name))
+const avatar = (name, className = '') => el('div', { className: `avatar ${className}`.trim(), textContent: name.slice(0, 1).toUpperCase(), 'aria-hidden': 'true' })
+const problem = (text) => text && el('div', { className: 'problem', role: 'alert' }, icon('warning-circle'), el('span', { textContent: text }))
 const title = (text) => el('h1', { textContent: text })
-const note = (text) => el('p', { textContent: text })
+const note = (text) => el('p', { className: 'note', textContent: text })
+const label = (text) => el('p', { className: 'label', textContent: text })
 const bottom = (...children) => el('div', { className: 'bottom' }, ...children)
-const row = (name, detail, onClick) => {
-  const node = el(onClick ? 'button' : 'div', { className: 'row', textContent: name }, el('small', { textContent: detail }))
-  if (onClick) node.onclick = onClick
+const tray = (...children) => el('div', { className: 'tray' }, ...children)
+const hero = (...children) => tray(el('div', { className: 'hero' }, ...children.filter(Boolean)))
+const detail = (text) => el('small', { textContent: text })
+
+function row(lead, name, sub, { onClick, end } = {}) {
+  const node = el(onClick ? 'button' : 'div', { className: 'row' },
+    lead,
+    el('div', { className: 'text' }, name, sub && detail(sub)),
+    end,
+  )
+  if (onClick) { node.type = 'button'; node.onclick = onClick }
   return node
+}
+
+function bar(name, back) {
+  const soft = el('button', { type: 'button', className: 'soft', ariaLabel: 'Back' }, icon('caret-left'))
+  soft.onclick = back
+  return el('div', { className: 'bar' }, soft, el('h2', { textContent: name }))
 }
 
 function show(...children) {
@@ -104,12 +129,13 @@ function nameScreen() {
       await openInvite()
     } catch (error) { showError(explain(error)) }
   }
-  const error = el('p', { role: 'alert' })
-  const showError = (text) => { error.textContent = text }
+  const error = el('div')
+  const showError = (text) => error.replaceChildren(problem(text))
   show(
-    title('What should your friend call you?'),
-    note('No email or password. Just a name.'),
-    input,
+    el('div', { className: 'fill' }),
+    tile('keyhole', '', true),
+    el('div', { className: 'head' }, title('What should your friend call you?'), el('p', { textContent: 'No email or password. Just a name.' })),
+    el('label', { className: 'well' }, el('span', { textContent: '@' }), input),
     error,
     bottom(button('Continue', save)),
   )
@@ -133,12 +159,14 @@ function dropInvite() {
 
 function inviteScreen() {
   show(
-    el('div', { className: 'center' },
-      title(`Hold ${inviter}’s key?`),
-      note('You’ll see their sessions and answer their unlock requests. You won’t see anything else on their phone.'),
-      note('Open this in your usual browser, not a private tab. The key stays in this browser.'),
-      problem(view.error),
+    el('div', { className: 'fill' }),
+    hero(avatar(inviter, 'big'), title(`Hold ${inviter}’s key?`), detail(`${inviter} sent you this link`)),
+    tray(
+      row(tile('eye'), 'You see their sessions', 'And answer unlock requests'),
+      row(tile('eye-slash'), 'Nothing else on their phone', 'Not messages, photos or history'),
+      row(tile('browser'), 'Use your usual browser', 'The key stays in it. Not a private tab'),
     ),
+    problem(view.error),
     bottom(
       button('Hold the key', async () => {
         try {
@@ -160,34 +188,42 @@ function describe(person) {
 }
 
 function homeScreen() {
-  const list = el('div', { className: 'rows' },
-    ...data.holding.map((person) => row(person.name, describe(person), () => go({ name: 'person', id: person.id }))),
-  )
+  const rows = data.holding.map((person) => row(
+    avatar(person.name),
+    person.name,
+    describe(person),
+    { onClick: () => go({ name: 'person', id: person.id }), end: person.request ? el('span', { className: 'pill wait', textContent: 'Answer' }) : el('span', { className: 'end' }, icon('caret-right')) },
+  ))
   show(
-    title('Keys you hold'),
+    el('div', { className: 'bar' }, el('h2', { textContent: 'Keys you hold' })),
     offline && note('No internet. Codes still work.'),
     problem(view.error),
-    data.holding.length ? list : note('None yet. When a friend sends you their link, open it here.'),
+    rows.length ? tray(...rows) : note('None yet. When a friend sends you their link, open it here.'),
+    el('div', { className: 'fill' }),
+    note('A new friend’s link opens here.'),
   )
 }
 
 function personScreen(person) {
   if (person.request) return requestScreen(person)
   const status = person.status
-  const rows = locked(person) && el('div', { className: 'rows' },
-    row('Ends', time(status.ends)),
-    row('Allowed apps', status.apps.join(', ') || 'Only phone and clock'),
-    row('Emergency passes', `${status.passesUsed} of 2 used today`),
-    ...(status.reasons || []).map((reason) => row('Pass reason', reason)),
-  )
+  const on = locked(person)
   show(
-    title(person.name),
-    note(locked(person) ? `Locked for ${status.name}, since ${time(status.since)}.` : 'Not locked right now.'),
+    bar(person.name, () => go({ name: 'home' })),
+    hero(
+      avatar(person.name, 'big'),
+      el('h1', { textContent: person.name }),
+      detail(on ? `Locked for ${status.name}, since ${time(status.since)}` : 'Not locked right now'),
+    ),
     offline && note('No internet, so this may be out of date.'),
-    rows,
+    on && tray(
+      row(tile('clock'), 'Ends', time(status.ends)),
+      row(tile('squares-four'), 'Allowed apps', status.apps.join(', ') || 'Only phone and clock'),
+      row(tile('first-aid'), 'Emergency passes', `${status.passesUsed} of 2 used today`),
+      ...(status.reasons || []).map((reason) => row(tile('chat-text'), 'Pass reason', reason)),
+    ),
     bottom(
       button('Show unlock code', async () => go({ name: 'code', id: person.id })),
-      button('Back', async () => go({ name: 'home' }), 'key dim'),
       button('Stop holding this key', async () => {
         if (!confirm(`Stop holding ${person.name}’s key?`)) return
         try {
@@ -195,7 +231,7 @@ function personScreen(person) {
           view = { name: 'home' }
           await refresh()
         } catch (error) { go({ name: 'home', error: explain(error) }) }
-      }, 'chip'),
+      }, 'plain stop'),
     ),
   )
 }
@@ -218,15 +254,19 @@ function requestScreen(person) {
   }
   const when = request.from == null ? '' : ` from ${clock(request.from)}`
   show(
-    title(`${person.name} asks for ${wanted(request)}`),
-    request.reason && note(`“${request.reason}”`),
-    el('p', { className: 'label', textContent: `Asked for ${request.minutes} minutes${when}. Give` }),
+    bar('Request', () => go({ name: 'home' })),
+    hero(
+      avatar(request.everything ? '∞' : wanted(request), 'big square'),
+      title(`${person.name} asks for ${wanted(request)}`),
+      request.reason && detail(`“${request.reason}”`),
+    ),
+    label(`Asked for ${request.minutes} minutes${when}. Give`),
     chips,
     problem(view.error),
     bottom(
       button('Accept', () => answer(true)),
       button('Decline', () => answer(false), 'key dim'),
-      button('Show unlock code', async () => go({ name: 'code', id: person.id }), 'chip'),
+      button('Show unlock code', async () => go({ name: 'code', id: person.id }), 'plain'),
     ),
   )
 }
@@ -235,14 +275,29 @@ async function codeScreen(person) {
   const now = Date.now() / 1000
   const code = await unlockCode(person.secret, Math.floor(now / STEP_SECONDS))
   if (view.name !== 'code') return
-  const minutes = Math.ceil((STEP_SECONDS - (now % STEP_SECONDS)) / 60)
+  const left = STEP_SECONDS - (now % STEP_SECONDS)
+  const minutes = Math.ceil(left / 60)
+  const lit = Math.ceil((left / STEP_SECONDS) * 36)
+  const ticks = el('div', { className: 'ticks', ariaHidden: 'true' })
+  for (let i = 1; i <= 36; i++) {
+    const tick = el('i', { className: i <= lit ? 'on' : '' })
+    tick.style.height = (i % 6 === 0 ? 100 : 55) + '%'
+    ticks.append(tick)
+  }
   show(
-    el('p', { textContent: `${person.name}’s unlock code` }),
-    el('div', { className: 'center' },
+    bar('Unlock code', () => go({ name: 'person', id: person.id })),
+    el('div', { className: 'fill' }),
+    tray(el('div', { className: 'hero' },
+      detail(`${person.name}’s unlock code`),
       el('div', { className: 'code', textContent: `${code.slice(0, 3)} ${code.slice(3)}` }),
-      note(`Changes in ${minutes} min. Works without internet.`),
+      detail(`Changes in ${minutes} min`),
+      ticks,
+    )),
+    tray(
+      row(tile('wifi-slash'), 'Works without internet', 'Read it to them on a call'),
+      row(tile('warning-circle', 'wait'), 'Only share it', 'if you want them unlocked'),
     ),
-    note('Only share it if you want them unlocked.'),
+    el('div', { className: 'fill' }),
     bottom(button('Done', async () => go({ name: 'person', id: person.id }), 'key dim')),
   )
 }
