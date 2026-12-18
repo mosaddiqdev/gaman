@@ -10,8 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.mosaddiqdev.studylock.ui.StudyLockApp
-import com.mosaddiqdev.studylock.ui.StudyLockTheme
+import com.mosaddiqdev.studylock.ui.app.StudyLockApp
+import com.mosaddiqdev.studylock.ui.theme.StudyLockTheme
 
 class MainActivity : ComponentActivity() {
     private var passRequested by mutableStateOf(false)

@@ -121,6 +121,7 @@ class LockService : Service() {
             motivation = motivation(),
             onDismiss = { openStudyLock(pass = false) },
             onPass = { openStudyLock(pass = true) },
+            icon = runCatching { packageManager.getApplicationIcon(packageName) }.getOrNull(),
         )
     }
 

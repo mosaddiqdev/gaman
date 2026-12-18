@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
@@ -40,9 +41,10 @@ class LockOverlay(private val context: Context) {
         motivation: String,
         onDismiss: () -> Unit,
         onPass: () -> Unit,
+        icon: Drawable? = null,
     ) {
         if (view != null || !Settings.canDrawOverlays(context)) return
-        val root = build(appName, sessionName, passesLeft, motivation, onDismiss, onPass)
+        val root = build(appName, sessionName, passesLeft, motivation, onDismiss, onPass, icon)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -69,23 +71,52 @@ class LockOverlay(private val context: Context) {
         motivation: String,
         onDismiss: () -> Unit,
         onPass: () -> Unit,
+        icon: Drawable? = null,
     ): View {
-        val closed = text(14f, R.font.figtree_regular, MUTED).apply {
+        val closed = text(28f, R.font.figtree_bold, TEXT).apply {
             text = context.getString(R.string.blocked_message, appName)
+            gravity = Gravity.CENTER_HORIZONTAL
+            letterSpacing = -0.02f
+            // Even lines rather than one stranded word.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+        }
+        val appIcon = FrameLayout(context).apply {
+            background = GradientDrawable().apply { setColor(TILE); cornerRadius = dp(22).toFloat() }
+            if (icon != null) {
+                addView(
+                    android.widget.ImageView(context).apply { setImageDrawable(icon) },
+                    FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
+                )
+            }
+            addView(
+                android.widget.ImageView(context).apply {
+                    setImageResource(R.drawable.ph_lock_simple_fill)
+                    setColorFilter(TEXT)
+                    setPadding(dp(5), dp(5), dp(5), dp(5))
+                    background = GradientDrawable().apply { setColor(BACKGROUND); shape = GradientDrawable.OVAL }
+                },
+                FrameLayout.LayoutParams(dp(28), dp(28), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, -dp(6), -dp(6)) },
+            )
+            clipChildren = false
         }
         val time = text(96f, R.font.figtree_medium, TEXT).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
             fontFeatureSettings = "tnum"
             letterSpacing = -0.04f
             maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(48, 96, 2, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
-        val left = text(16f, R.font.figtree_regular, MUTED).apply {
+        val left = text(14f, R.font.figtree_regular, MUTED).apply {
             text = context.getString(R.string.left_of, sessionName)
+            gravity = Gravity.CENTER_HORIZONTAL
         }
         val ticks = Ruler(context)
-        val why = text(17f, R.font.figtree_medium, TEXT).apply {
-            text = motivation
-            setPadding(0, dp(24), 0, 0)
+        val why = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            background = GradientDrawable().apply { setColor(TRAY); cornerRadius = dp(24).toFloat() }
+            addView(text(17f, R.font.figtree_medium, TEXT).apply { text = motivation; gravity = Gravity.CENTER_HORIZONTAL })
             visibility = if (motivation.isEmpty()) View.GONE else View.VISIBLE
         }
         val back = key(context.getString(R.string.back_to_studying), dim = false) {
@@ -112,13 +143,14 @@ class LockOverlay(private val context: Context) {
         }.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(56), dp(24), dp(32))
-            addView(closed)
             addView(space(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(time, LinearLayout.LayoutParams(MATCH_PARENT, dp(128)))
+            addView(appIcon, LinearLayout.LayoutParams(dp(76), dp(76)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            addView(closed, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(20) })
+            addView(time, LinearLayout.LayoutParams(MATCH_PARENT, dp(112)).apply { topMargin = dp(16) })
             addView(left)
-            addView(ticks, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(28) })
-            addView(why)
+            addView(ticks, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(28) })
             addView(space(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(why, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(back, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(24) })
             addView(pass, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(12) })
         }
@@ -180,7 +212,7 @@ class LockOverlay(private val context: Context) {
 
     private fun face(top: Int, bottom: Int = top) =
         GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, bottom))
-            .apply { cornerRadius = dp(18).toFloat() }
+            .apply { cornerRadius = dp(19).toFloat() }
 
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
 
@@ -212,6 +244,8 @@ class LockOverlay(private val context: Context) {
         const val TICKS = 36
         const val BACKGROUND = 0xFF0F0F10.toInt()
         const val TEXT = 0xFFEFEEEB.toInt()
+        const val TILE = 0xFF242427.toInt()
+        const val TRAY = 0xFF19191B.toInt()
         const val MUTED = 0xFFA09F9B.toInt()
         const val UNLIT = 0xFF4A4A4F.toInt()
     }
