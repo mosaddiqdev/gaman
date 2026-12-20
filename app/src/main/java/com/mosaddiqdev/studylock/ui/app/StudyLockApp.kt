@@ -544,7 +544,6 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     leaving = leaving,
                     busy = busy,
                     error = error,
-                    onOwn = if (failedReason == "name_taken") { name -> ownedName = name; screen = Screen.Recover } else null,
                     onBack = ::back,
                     onShare = {
                         var link = ""
