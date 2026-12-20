@@ -121,6 +121,8 @@ class ScreensTest {
 
     @Test fun s10Done() = shot("10-done") { DoneScreen(Summary("Physics revision", 7_200_000, 1_800_000_000_000, 1_800_007_200_000, 0), profile, progress) {} }
 
+    @Test fun s02cRecovery() = shot("02c-recovery") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, null) }
+    @Test fun s02dRecover() = shot("02d-recover") { RecoverScreen("mosaddiq", false, null, {}, {}) }
     @Test fun s11Share() = shot("11-share") { KeyHolderScreen(null, null, false, null, {}, {}, {}) }
     @Test fun s11bHolder() = shot("11b-holder") { KeyHolderScreen("rahim", null, false, null, {}, {}, {}) }
     @Test fun s16Ask() = shot("16-ask") {
@@ -131,7 +133,7 @@ class ScreensTest {
     @Test fun s17cRemove() = shot("17c-remove") { CodeScreen("Remove key holder", "rahim", "With their code it happens now. Without it, in 24 hours.", "Remove now", null, false, {}, {}, "Remove in 24 hours") }
 
     @Test fun s18Pass() = shot("18-pass") { PassScreen(open, 1, "rahim", { _, _ -> }, {}) }
-    @Test fun s19Settings() = shot("19-settings") { SettingsScreen("mosaddiq", "rahim", null, false, 2, "WhatsApp, Maps", "JEE", {}, {}, {}, {}, {}, {}, {}, {}) }
+    @Test fun s19Settings() = shot("19-settings") { SettingsScreen("mosaddiq", "rahim", null, false, 2, "WhatsApp, Maps", "JEE", {}, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun s19cGoal() = shot("19c-goal") { GoalScreen(profile, {}) {} }
     @Test fun s19dDate() = sheet("19d-date") { DateSheetContent("Exam date", LocalDate.now().plusDays(20), LocalDate.now(), {}, {}) }
 }

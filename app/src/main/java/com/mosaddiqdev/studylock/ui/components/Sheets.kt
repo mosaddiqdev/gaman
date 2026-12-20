@@ -45,8 +45,14 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Studio.palette.sheet,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        content = content,
-    )
+    ) {
+        // The same margins as a screen, so titles line up with the page behind.
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            content = content,
+        )
+    }
 }
 
 /** The sheet's look without the sheet's behaviour, for pictures. */
@@ -189,7 +195,8 @@ fun DateSheetContent(
         }
         val lead = (month.atDay(1).dayOfWeek.value - first.value + 7) % 7
         val cells = lead + month.lengthOfMonth()
-        for (rowIndex in 0 until (cells + 6) / 7) {
+        // Always six rows, so the sheet doesn't change height from month to month.
+        for (rowIndex in 0 until 6) {
             Row(Modifier.fillMaxWidth()) {
                 for (col in 0 until 7) {
                     val day = rowIndex * 7 + col - lead + 1

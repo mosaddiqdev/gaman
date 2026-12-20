@@ -33,6 +33,7 @@ fun SettingsScreen(
     onEmergency: () -> Unit,
     onFriends: () -> Unit,
     onGoal: () -> Unit,
+    onRecovery: () -> Unit,
 ) {
     Page(bar = { TopBar(stringResource(R.string.settings), onBack) }) {
         Tray {
@@ -49,6 +50,8 @@ fun SettingsScreen(
             }
             TrayDivider(inset = false)
             TrayRow(stringResource(R.string.change_name), icon = Ph.At, onClick = onName, trailing = { Chevron() })
+            TrayDivider()
+            TrayRow(stringResource(R.string.recovery_row), detail = stringResource(R.string.recovery_row_help), icon = Ph.Password, onClick = onRecovery, trailing = { Chevron() })
         }
         SectionLabel(stringResource(R.string.group_lock))
         Tray {

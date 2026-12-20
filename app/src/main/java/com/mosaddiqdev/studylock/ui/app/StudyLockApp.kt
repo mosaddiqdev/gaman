@@ -4,6 +4,13 @@ import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,7 +55,7 @@ private enum class Screen {
     Home, Sessions, SessionCode, EditSession, SessionApps, Offline,
     Settings, EditName, Goal, Permissions, Apps, Emergency, OfflineGuide,
     Pass, Done,
-    ClaimName, Friends, Ask, AskApps, UnlockCode, EmergencyCode, RemoveHolder,
+    ClaimName, Recovery, Recover, Friends, Ask, AskApps, UnlockCode, EmergencyCode, RemoveHolder,
 }
 
 // What can be opened while a session is running.
@@ -56,6 +63,8 @@ private val whileRunning = listOf(Screen.Pass, Screen.Ask, Screen.AskApps, Scree
 
 private fun parentOf(screen: Screen) = when (screen) {
     Screen.SessionCode, Screen.EditSession -> Screen.Sessions
+    Screen.Recover -> Screen.Username
+    Screen.Recovery -> Screen.Settings
     Screen.SessionApps -> Screen.EditSession
     Screen.AskApps -> Screen.Ask
     Screen.EmergencyCode, Screen.RemoveHolder -> Screen.Settings
@@ -64,6 +73,19 @@ private fun parentOf(screen: Screen) = when (screen) {
     Screen.FirstPermissions -> Screen.Username
     else -> Screen.Home
 }
+
+/** How far in the app a screen is. Going deeper slides forward, coming back slides back. */
+private fun depthOf(screen: Screen?) = when (screen) {
+    null, Screen.Home, Screen.Welcome -> 0
+    Screen.Username, Screen.Settings, Screen.Sessions, Screen.Apps, Screen.Pass, Screen.Ask, Screen.Friends,
+    Screen.ClaimName, Screen.Offline, Screen.Done, Screen.Permissions -> 1
+    Screen.Recovery, Screen.Recover, Screen.FirstPermissions, Screen.SessionCode, Screen.EditSession, Screen.EditName,
+    Screen.Goal, Screen.Emergency, Screen.EmergencyCode, Screen.OfflineGuide, Screen.AskApps, Screen.RemoveHolder,
+    Screen.UnlockCode -> 2
+    Screen.SessionApps -> 3
+}
+
+private val onboarding = setOf(Screen.Welcome, Screen.Username, Screen.Recover, Screen.Recovery, Screen.FirstPermissions)
 
 @Composable
 fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
@@ -98,6 +120,10 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var failedReason by remember { mutableStateOf<String?>(null) }
+    // Where to go once the recovery code has been seen.
+    var afterRecovery by rememberSaveable { mutableStateOf(Screen.Home) }
+    var ownedName by rememberSaveable { mutableStateOf("") }
     var ask by rememberSaveable { mutableStateOf<AskDraft?>(null) }
     var waiting by remember { mutableStateOf(friends.pending != null) }
     LaunchedEffect(screen) { error = null }
@@ -107,6 +133,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
             null -> R.string.no_internet
             "name_taken" -> R.string.name_taken
             "wrong_code" -> R.string.wrong_code
+            "wrong_recovery" -> R.string.wrong_recovery
             "has_holder" -> R.string.has_holder
             "no_holder" -> R.string.lost_holder
             else -> R.string.went_wrong
@@ -128,6 +155,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
         scope.launch {
             val failure = withContext(Dispatchers.IO) { runCatching(work).exceptionOrNull() }
             busy = false
+            failedReason = (failure as? Refused)?.reason
             if (failure != null) error = message(failure)
             refresh()
             if (failure == null) then()
@@ -220,16 +248,48 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
         screen in whileRunning -> screen
         else -> null // the running session
     }
+    fun afterClaim(target: Screen) {
+        if (friends.recoveryShown) {
+            screen = target
+        } else {
+            afterRecovery = target
+            screen = Screen.Recovery
+        }
+    }
     fun back() {
         // With nothing saved there is no list to go back to.
         screen = if (screen == Screen.EditSession && plans.isEmpty()) Screen.Home else parentOf(screen)
     }
     BackHandler(enabled = shown != null && shown !in listOf(Screen.Home, Screen.Welcome)) { back() }
 
+    // Material "shared axis": a short slide with a fade. Off when the phone has animations off.
+    val slide = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
+    val still = remember {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
     AppFrame {
         AnimatedContent(
             targetState = shown,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
+            transitionSpec = {
+                val from = initialState
+                val to = targetState
+                val deeper = depthOf(to) > depthOf(from)
+                val shallower = depthOf(to) < depthOf(from)
+                val inOnboarding = from in onboarding && to in onboarding
+                when {
+                    still -> EnterTransition.None togetherWith ExitTransition.None
+                    // Moving through a layer apart from the stack, such as a session starting: fade through.
+                    !deeper && !shallower || (to == Screen.Home && from in onboarding) ->
+                        (fadeIn(tween(210, delayMillis = 90)) + scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.94f)) togetherWith
+                            fadeOut(tween(90))
+                    deeper || inOnboarding ->
+                        (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { slide } + fadeIn(tween(210, delayMillis = 90))) togetherWith
+                            (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -slide } + fadeOut(tween(90)))
+                    else ->
+                        (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { -slide } + fadeIn(tween(210, delayMillis = 90))) togetherWith
+                            (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { slide } + fadeOut(tween(90)))
+                }
+            },
             label = "screen",
         ) { target ->
             when (target) {
@@ -266,12 +326,13 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     initial = store.username,
                     busy = busy,
                     error = error,
+                    onOwn = if (failedReason == "name_taken") { name -> ownedName = name; screen = Screen.Recover } else null,
                     onBack = ::back,
                     onSkip = { screen = Screen.FirstPermissions },
                     onClaim = { name ->
                         online({ friends.claim(name) }) {
                             store.username = name
-                            screen = Screen.FirstPermissions
+                            afterClaim(Screen.FirstPermissions)
                         }
                     },
                 )
@@ -422,16 +483,25 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     onEmergency = { screen = if (holder == null) Screen.Emergency else Screen.EmergencyCode },
                     onFriends = { screen = if (friends.claimed == null) Screen.ClaimName else Screen.Friends },
                     onGoal = { screen = Screen.Goal },
+                    onRecovery = {
+                        afterRecovery = Screen.Settings
+                        if (friends.claimed == null) {
+                            screen = Screen.ClaimName
+                        } else {
+                            online({ friends.ensureRecovery() }) { screen = Screen.Recovery }
+                        }
+                    },
                 )
                 Screen.EditName -> UsernameScreen(
                     initial = store.username,
                     busy = busy,
                     error = error,
+                    onOwn = if (failedReason == "name_taken") { name -> ownedName = name; screen = Screen.Recover } else null,
                     onBack = ::back,
                     onClaim = { name ->
                         online({ friends.claim(name) }) {
                             store.username = name
-                            screen = Screen.Settings
+                            afterClaim(Screen.Settings)
                         }
                     },
                 )
@@ -439,11 +509,33 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     initial = store.username,
                     busy = busy,
                     error = error,
+                    onOwn = if (failedReason == "name_taken") { name -> ownedName = name; screen = Screen.Recover } else null,
                     onBack = ::back,
                     onClaim = { name ->
                         online({ friends.claim(name); friends.refresh() }) {
                             store.username = name
-                            screen = Screen.Friends
+                            afterClaim(Screen.Friends)
+                        }
+                    },
+                )
+                Screen.Recovery -> RecoveryScreen(
+                    code = friends.recoveryText.orEmpty(),
+                    onShare = { friends.recoveryText?.let { context.share(context.getString(R.string.recovery_text, store.username, it)) } },
+                    onDone = {
+                        friends.recoveryShown = true
+                        screen = afterRecovery
+                    },
+                    onBack = if (friends.recoveryShown) ::back else null,
+                )
+                Screen.Recover -> RecoverScreen(
+                    name = ownedName,
+                    busy = busy,
+                    error = error,
+                    onBack = { screen = Screen.Username },
+                    onSubmit = { code ->
+                        online({ friends.recover(ownedName, code) }) {
+                            store.username = ownedName
+                            screen = if (store.onboarded) Screen.Home else Screen.FirstPermissions
                         }
                     },
                 )
@@ -452,6 +544,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     leaving = leaving,
                     busy = busy,
                     error = error,
+                    onOwn = if (failedReason == "name_taken") { name -> ownedName = name; screen = Screen.Recover } else null,
                     onBack = ::back,
                     onShare = {
                         var link = ""

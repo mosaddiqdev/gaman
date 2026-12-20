@@ -28,6 +28,7 @@ fun UsernameScreen(
     onBack: (() -> Unit)?,
     onClaim: (String) -> Unit,
     onSkip: (() -> Unit)? = null,
+    onOwn: ((String) -> Unit)? = null,
     action: String = stringResource(R.string.claim),
 ) {
     var name by rememberSaveable { mutableStateOf(initial) }
@@ -36,6 +37,7 @@ fun UsernameScreen(
         bar = { TopBar(stringResource(R.string.your_name), onBack) },
         footer = {
             KeyButton(action, { onClaim(name) }, enabled = valid && !busy)
+            if (error != null && onOwn != null) KeyButton(stringResource(R.string.own_name), { onOwn(name) }, look = KeyLook.Dim)
             if (error != null && onSkip != null) KeyButton(stringResource(R.string.skip_for_now), { onSkip() }, look = KeyLook.Dim)
         },
     ) {

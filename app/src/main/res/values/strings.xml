@@ -283,4 +283,18 @@
     <string name="welcome_2_visual">A link is all they need. No app.</string>
     <string name="welcome_next">Next</string>
     <string name="welcome_3_name">Physics revision</string>
+    <string name="recovery_row">Recovery code</string>
+    <string name="recovery_row_help">Gets your name back after a reinstall</string>
+    <string name="recovery_title">Keep this code safe</string>
+    <string name="recovery_help">If you ever reinstall the app, this is the only way to get your name and key holder back.</string>
+    <string name="recovery_warn">Write it down or send it to yourself now.</string>
+    <string name="recovery_share">Send it to myself</string>
+    <string name="recovery_done">I’ve saved it</string>
+    <string name="recovery_text">Study Lock recovery code for %1$s: %2$s</string>
+    <string name="own_name">This is my name</string>
+    <string name="recover_title">Get your name back</string>
+    <string name="recover_help">Type the recovery code you saved when you first claimed %1$s.</string>
+    <string name="recover_action">Recover</string>
+    <string name="recovery_placeholder">XXXX-XXXX-XXXX-XXXX</string>
+    <string name="wrong_recovery">That recovery code isn’t right.</string>
 </resources>

@@ -43,8 +43,44 @@ class Friends(private val context: Context) {
         get() = prefs.getString("claimed", null)
         private set(value) = prefs.edit().putString("claimed", value).apply()
 
+    /** The code that proves a name is yours after a reinstall. Only its hash is on the server. */
+    var recovery: String?
+        get() = prefs.getString("recovery", null)
+        private set(value) = prefs.edit().putString("recovery", value).apply()
+
+    /** Shown in groups of four so it is easy to copy by eye. */
+    val recoveryText: String? get() = recovery?.chunked(4)?.joinToString("-")
+
+    var recoveryShown: Boolean
+        get() = prefs.getBoolean("recovery_shown", false)
+        set(value) = prefs.edit().putBoolean("recovery_shown", value).apply()
+
+    private fun newRecovery(): String {
+        // No 0, 1, I or O, so nothing can be misread.
+        val letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        val random = java.security.SecureRandom()
+        return buildString { repeat(16) { append(letters[random.nextInt(letters.length)]) } }
+    }
+
     fun claim(name: String) {
-        backend.call("claim_username", JSONObject().put("name", name))
+        val code = recovery ?: newRecovery()
+        backend.call("claim_username", JSONObject().put("name", name).put("recovery", code))
+        recovery = code
+        claimed = name
+    }
+
+    /** Makes a code for a name claimed before codes existed. */
+    fun ensureRecovery() {
+        val name = claimed ?: return
+        if (recovery == null) claim(name)
+    }
+
+    /** Takes a name back after a reinstall, with the code saved when it was first claimed. */
+    fun recover(name: String, code: String) {
+        val clean = code.uppercase().filter { it.isLetterOrDigit() }
+        backend.call("recover_username", JSONObject().put("name", name).put("recovery", clean))
+        recovery = clean
+        recoveryShown = true
         claimed = name
     }
 
