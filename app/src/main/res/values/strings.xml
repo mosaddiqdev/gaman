@@ -211,12 +211,12 @@
     <string name="back">Back</string>
     <string name="your_name">Your name</string>
     <string name="welcome_sample">Locked until 9:00 PM</string>
-    <string name="welcome_1">You pick what stays open</string>
-    <string name="welcome_1_help">Everything else waits</string>
-    <string name="welcome_2">A friend holds the key</string>
-    <string name="welcome_2_help">They don’t need the app</string>
-    <string name="welcome_3">It locks on time</string>
-    <string name="welcome_3_help">Daily, once or chosen days</string>
+    <string name="welcome_1">You pick what stays open.</string>
+    <string name="welcome_1_help">Everything else waits.</string>
+    <string name="welcome_2">A friend holds the key.</string>
+    <string name="welcome_2_help">They only need a link.</string>
+    <string name="welcome_3">It locks on time.</string>
+    <string name="welcome_3_help">Once, daily or chosen days.</string>
     <string name="n_of_m_on">%1$d of %2$d on</string>
     <string name="n_to_go">%1$d to go</string>
     <string name="needs_you">Needs you</string>
@@ -279,4 +279,8 @@
         <item quantity="one">%1$d left today</item>
         <item quantity="other">%1$d left today</item>
     </plurals>
+    <string name="welcome_1_visual">Stays open. Everything else waits.</string>
+    <string name="welcome_2_visual">A link is all they need. No app.</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_3_name">Physics revision</string>
 </resources>

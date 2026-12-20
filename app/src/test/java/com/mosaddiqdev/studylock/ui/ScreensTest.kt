@@ -82,7 +82,9 @@ class ScreensTest {
         HomeScreen(listOf(maths), 0, {}, {}, 45, {}, "12:21 PM", "Next: Morning reading, Fri 6:45 AM", stays, {}, holder, {}, ready, {}, profile, progress, {}, {})
     }
 
-    @Test fun s01Welcome() = shot("01-welcome") { WelcomeScreen {} }
+    @Test fun s01Welcome() = shot("01-welcome") { WelcomeScreen({}) }
+    @Test fun s01bWelcome() = shot("01b-welcome") { WelcomeScreen({}, 1) }
+    @Test fun s01cWelcome() = shot("01c-welcome") { WelcomeScreen({}, 2) }
     @Test fun s02Username() = shot("02-username") { UsernameScreen("mosaddiq", false, null, {}, {}) }
     @Test fun s02bNameTaken() = shot("02b-name-taken") { UsernameScreen("rahim", false, "That name is taken.", {}, {}, {}) }
     @Test fun s03Permissions() = shot("03-permissions") { PermissionsPreview(true, true, true, false, false) }
