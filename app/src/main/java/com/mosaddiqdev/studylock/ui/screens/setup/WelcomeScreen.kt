@@ -99,6 +99,7 @@ fun WelcomeScreen(onStart: () -> Unit, startPage: Int = 0) {
                         stringResource(listOf(R.string.welcome_1, R.string.welcome_2, R.string.welcome_3)[page]),
                         style = StudioType.hero.copy(fontSize = StudioType.sp(36f), lineHeight = StudioType.sp(39f)),
                         color = Studio.palette.text,
+                        minLines = 2,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(stringResource(listOf(R.string.welcome_1_help, R.string.welcome_2_help, R.string.welcome_3_help)[page]), style = StudioType.body, color = Studio.palette.muted)
