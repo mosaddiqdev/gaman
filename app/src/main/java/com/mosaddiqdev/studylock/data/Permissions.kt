@@ -9,12 +9,14 @@ import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import com.mosaddiqdev.studylock.lock.AdminReceiver
+import com.mosaddiqdev.studylock.lock.HoldService
 
 data class Permissions(
     val usageAccess: Boolean,
     val overlay: Boolean,
     val alarms: Boolean,
     val notifications: Boolean,
+    val notificationAccess: Boolean,
     val unrestrictedBattery: Boolean,
     val uninstallBlocked: Boolean,
 ) {
@@ -28,6 +30,7 @@ data class Permissions(
             alarms = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                 context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
             notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+            notificationAccess = HoldService.isAllowed(context),
             unrestrictedBattery = context.getSystemService(PowerManager::class.java)
                 .isIgnoringBatteryOptimizations(context.packageName),
             uninstallBlocked = AdminReceiver.isActive(context),

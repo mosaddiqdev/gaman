@@ -33,6 +33,17 @@ class Blocklist(private val context: Context) {
         ) &&
             packageManager.getLaunchIntentForPackage(packageName) != null
 
+    /**
+     * Whether a notification from this app waits until the session ends. Phone and clock always
+     * come through, and so does anything without a home screen icon, such as the system itself.
+     */
+    fun holds(packageName: String, session: SessionState) =
+        packageName !in alwaysOpen &&
+            packageName != session.passApp &&
+            !session.grantAll && packageName !in session.grantApps &&
+            packageName !in session.notify &&
+            packageManager.getLaunchIntentForPackage(packageName) != null
+
     fun label(packageName: String): String =
         packageManager.getApplicationInfo(packageName, 0).loadLabel(packageManager).toString()
 

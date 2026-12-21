@@ -55,4 +55,5 @@ enum class Ph(@DrawableRes val res: Int) {
     LockSimpleOpen(R.drawable.ph_lock_simple_open),
     ShareNetwork(R.drawable.ph_share_network),
     Copy(R.drawable.ph_copy),
+    BellSlash(R.drawable.ph_bell_slash),
 }

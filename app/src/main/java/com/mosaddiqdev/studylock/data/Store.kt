@@ -32,6 +32,8 @@ data class SessionState(
     val passRemaining: Long,
     val endEarlyWait: Long?,
     /** What the key holder has opened for now. */
+    /** Apps whose notifications come through; every other notification waits for the end. */
+    val notify: Set<String> = emptySet(),
     val grantApps: Set<String> = emptySet(),
     val grantAll: Boolean = false,
     val grantRemaining: Long = 0,
@@ -53,6 +55,11 @@ class Store(private val context: Context) {
     var allowedApps: Set<String>
         get() = rules.getStringSet("allowed_apps", emptySet()).orEmpty().toSet()
         set(value) = rules.edit().putStringSet("allowed_apps", value).apply()
+
+    /** For a quick session: which allowed apps may notify. Until chosen, all of them. */
+    var allowedNotify: Set<String>
+        get() = rules.getStringSet("allowed_notify", null)?.toSet() ?: allowedApps
+        set(value) = rules.edit().putStringSet("allowed_notify", value).apply()
 
     var emergencyApps: Set<String>
         get() = rules.getStringSet("emergency_apps", emptySet()).orEmpty().toSet()
@@ -110,7 +117,7 @@ class Store(private val context: Context) {
     fun today() = LocalDate.now().toEpochDay()
 
     /** [occurrence] identifies a scheduled run; it is null for one started by hand. */
-    fun startSession(name: String, apps: Set<String>, length: Long, occurrence: String? = null) {
+    fun startSession(name: String, apps: Set<String>, length: Long, occurrence: String? = null, notify: Set<String> = apps) {
         clearSession()
         val now = now()
         prefs.edit()
@@ -118,6 +125,7 @@ class Store(private val context: Context) {
             .putLong("length", length)
             .putString("name", name)
             .putStringSet("session_apps", apps)
+            .putStringSet("session_notify", notify)
             .putLong("started", now.clock)
             .putString("occurrence", occurrence)
             .apply()
@@ -138,6 +146,7 @@ class Store(private val context: Context) {
             name = prefs.getString("name", "").orEmpty(),
             // A session started by an older version has no list of its own.
             apps = prefs.getStringSet("session_apps", null)?.toSet() ?: allowedApps,
+            notify = prefs.getStringSet("session_notify", null)?.toSet() ?: (prefs.getStringSet("session_apps", null)?.toSet() ?: allowedApps),
             endsAt = System.currentTimeMillis() + remaining,
             remaining = remaining,
             length = length,
@@ -253,7 +262,7 @@ class Store(private val context: Context) {
 
     private fun clearSession() {
         val editor = prefs.edit()
-        for (key in listOf("length", "pass_app", "name", "session_apps", "started", "occurrence", "session_passes", "reasons", "grant_apps", "grant_all")) {
+        for (key in listOf("length", "pass_app", "name", "session_apps", "session_notify", "started", "occurrence", "session_passes", "reasons", "grant_apps", "grant_all")) {
             editor.remove(key)
         }
         for (name in listOf("end", "pass", "early", "grant_start", "grant_end")) {

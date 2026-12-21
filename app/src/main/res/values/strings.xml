@@ -51,6 +51,13 @@
     <string name="perm_overlay_why">To draw the lock screen</string>
     <string name="perm_notify">Notifications</string>
     <string name="perm_notify_why">Shows the time left</string>
+    <string name="perm_hold">Hold other notifications</string>
+    <string name="perm_hold_why">Apps you didn’t allow wait until the end</string>
+    <string name="notify_title">Notifications</string>
+    <string name="notify_on_help">Apps with a bell come through. All others wait until the session ends.</string>
+    <string name="notify_off_help">None come through. Everything waits until the session ends.</string>
+    <string name="notify_on_for">Notifications from %1$s: on</string>
+    <string name="notify_off_for">Notifications from %1$s: off</string>
     <string name="perm_battery">No battery limits</string>
     <string name="perm_battery_why">So the phone doesn’t stop it</string>
     <string name="perm_admin">Block uninstalling</string>

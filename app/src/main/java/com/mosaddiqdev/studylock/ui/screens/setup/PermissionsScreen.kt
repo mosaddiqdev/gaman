@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.studylock.R
 import com.mosaddiqdev.studylock.data.Permissions
+import com.mosaddiqdev.studylock.lock.HoldService
 import com.mosaddiqdev.studylock.ui.components.*
 import com.mosaddiqdev.studylock.ui.icons.Ph
 import com.mosaddiqdev.studylock.ui.theme.Studio
@@ -58,6 +59,13 @@ fun PermissionsScreen(permissions: Permissions, action: Int, onBack: (() -> Unit
             } else {
                 context.openAppInfo()
             }
+        },
+        Need(R.string.perm_hold, R.string.perm_hold_why, Ph.BellSlash, permissions.notificationAccess) {
+            val component = android.content.ComponentName(context, HoldService::class.java)
+            val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
+            // The detail page needs Android 11; older phones, and any that lack it, get the list.
+            context.openSettings(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) detail else Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         },
         Need(R.string.perm_battery, R.string.perm_battery_why, Ph.BatteryCharging, permissions.unrestrictedBattery) {
             context.openSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
@@ -175,7 +183,7 @@ fun GreyedSheetContent(onOpen: () -> Unit) {
 
 /** For screenshots: the same page with set values, no system calls. */
 @Composable
-fun PermissionsPreview(usage: Boolean, overlay: Boolean, alarms: Boolean, notifications: Boolean, battery: Boolean) {
+fun PermissionsPreview(usage: Boolean, overlay: Boolean, alarms: Boolean, notifications: Boolean, battery: Boolean, hold: Boolean = false) {
     val none = {}
     PermissionsContent(
         listOf(
@@ -183,6 +191,7 @@ fun PermissionsPreview(usage: Boolean, overlay: Boolean, alarms: Boolean, notifi
             Need(R.string.perm_overlay, R.string.perm_overlay_why, Ph.Stack, overlay, none),
             Need(R.string.perm_alarm, R.string.perm_alarm_why, Ph.Alarm, alarms, none),
             Need(R.string.perm_notify, R.string.perm_notify_why, Ph.Bell, notifications, none),
+            Need(R.string.perm_hold, R.string.perm_hold_why, Ph.BellSlash, hold, none),
             Need(R.string.perm_battery, R.string.perm_battery_why, Ph.BatteryCharging, battery, none),
         ),
         R.string.next, {}, {}, {},

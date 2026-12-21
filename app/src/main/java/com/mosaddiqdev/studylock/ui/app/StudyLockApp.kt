@@ -199,6 +199,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     }
 
     val allowed = remember(version) { store.allowedApps }
+    val allowedNotify = remember(version) { store.allowedNotify }
     val emergency = remember(version) { store.emergencyApps }
     val profile = remember(version) { store.profile }
     val today = remember(version) { store.day() }
@@ -233,8 +234,9 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     val homeName = picked?.name ?: quickName
     val homeMinutes = slid ?: (picked?.timing as? Timing.Length)?.minutes ?: quickMinutes
     val homeApps = picked?.apps ?: allowed
+    val homeNotify = picked?.notifyApps ?: allowedNotify
     fun lock() {
-        store.startSession(homeName, homeApps, homeMinutes * 60_000L)
+        store.startSession(homeName, homeApps, homeMinutes * 60_000L, notify = homeNotify)
         screen = Screen.Home
         refresh()
     }
@@ -443,7 +445,9 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                             apps = apps,
                             chosen = editing.apps,
                             locked = lockedApp,
-                            onChange = { draft = Plans.encode(editing.copy(apps = it)) },
+                            notify = editing.notifyApps,
+                            onNotify = { draft = Plans.encode(editing.copy(notify = it)) },
+                            onChange = { draft = Plans.encode(editing.withApps(it)) },
                             onBack = ::back,
                             onDone = { screen = Screen.EditSession },
                         )
@@ -487,6 +491,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                         permissions.overlay,
                         permissions.alarms,
                         permissions.notifications,
+                        permissions.notificationAccess,
                         permissions.unrestrictedBattery,
                     ).count { !it },
                     emergencyNames = names(emergency),
@@ -699,7 +704,14 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     apps = apps,
                     chosen = allowed,
                     locked = lockedApp,
-                    onChange = { store.allowedApps = it; refresh() },
+                    notify = allowedNotify,
+                    onNotify = { store.allowedNotify = it; refresh() },
+                    onChange = { new ->
+                        // A newly allowed app brings its notifications; a removed one takes them away.
+                        store.allowedNotify = allowedNotify.intersect(new) + (new - allowed)
+                        store.allowedApps = new
+                        refresh()
+                    },
                     onBack = ::back,
                     onDone = { screen = Screen.Home },
                 )

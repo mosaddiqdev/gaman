@@ -99,7 +99,8 @@ class ScreensTest {
 
     @Test fun s04dSessionsEmpty() = shot("04d-sessions-empty") { SessionsScreen(emptyList(), null, {}, {}, {}) }
     @Test fun s06bAppsLoading() = shot("06b-apps-loading") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", null, emptySet(), null, {}, {}, {}) }
-    @Test fun s06Apps() = shot("06-apps") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("lecture", "music", "notes"), app("Settings"), {}, {}, {}) }
+    @Test fun s06Apps() = shot("06-apps") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("lecture", "music", "notes"), app("Settings"), {}, {}, {}, notify = setOf("lecture", "notes")) }
+    @Test fun s06cAppsMuted() = shot("06c-apps-muted") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("lecture", "music", "notes"), app("Settings"), {}, {}, {}, notify = emptySet()) }
     @Test fun s07Offline() = shot("07-offline") { OfflineScreen({}, {}, {}) }
     @Test fun s08Locked() = shot("08-locked") { LockedScreen(session, open, 2, true, "rahim", false, false, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun s08bEnding() = shot("08b-ending") { LockedScreen(session.copy(endEarlyWait = 252_000), open, 2, true, null, false, false, {}, {}, {}, {}, {}, {}, {}, {}) }

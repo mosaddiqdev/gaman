@@ -72,6 +72,7 @@ class LockService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         ServiceCompat.startForeground(this, 1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         blocklist = Blocklist(this)
+        HoldService.sweepNow()
         handler.removeCallbacks(tick)
         handler.post(tick)
         return START_STICKY

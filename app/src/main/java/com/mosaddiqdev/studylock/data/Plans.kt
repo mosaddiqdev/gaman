@@ -22,6 +22,7 @@ object Plans {
         .put("id", plan.id)
         .put("name", plan.name)
         .put("apps", JSONArray(plan.apps.toList()))
+        .apply { plan.notify?.let { put("notify", JSONArray(it.toList())) } }
         .apply {
             when (val timing = plan.timing) {
                 is Timing.Length -> put("minutes", timing.minutes)
@@ -50,6 +51,7 @@ object Plans {
             name = json.getString("name"),
             apps = List(apps.length()) { apps.getString(it) }.toSet(),
             timing = timing,
+            notify = if (json.has("notify")) json.getJSONArray("notify").let { n -> List(n.length()) { n.getString(it) }.toSet() } else null,
         )
     }
 }

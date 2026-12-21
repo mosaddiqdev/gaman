@@ -31,10 +31,8 @@ import com.mosaddiqdev.studylock.ui.theme.Tone
 @Composable
 fun RecoveryScreen(code: String, onShare: () -> Unit, onDone: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(code) {
-        if (code.isNotEmpty()) copied = context.copyText(code)
-    }
+    // Copied as it appears; Android confirms it with its own clipboard message.
+    LaunchedEffect(code) { if (code.isNotEmpty()) context.copyText(code) }
     Page(
         bar = { TopBar(stringResource(R.string.recovery_row), onBack) },
         footer = {
@@ -47,10 +45,9 @@ fun RecoveryScreen(code: String, onShare: () -> Unit, onDone: () -> Unit, onBack
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .tap(onClickLabel = stringResource(R.string.recovery_copy)) { copied = context.copyText(code) }
-                    .padding(vertical = 20.dp),
+                    .tap(onClickLabel = stringResource(R.string.recovery_copy)) { context.copyText(code) }
+                    .padding(vertical = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                     Text(
@@ -59,19 +56,6 @@ fun RecoveryScreen(code: String, onShare: () -> Unit, onDone: () -> Unit, onBack
                         color = Studio.palette.text,
                         maxLines = 1,
                         softWrap = false,
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(
-                        painterResource((if (copied) Ph.CheckBold else Ph.Copy).res),
-                        null,
-                        tint = if (copied) Tone.Ok.color() else Studio.palette.muted,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        stringResource(if (copied) R.string.recovery_copied else R.string.recovery_copy),
-                        style = StudioType.detail,
-                        color = if (copied) Tone.Ok.color() else Studio.palette.muted,
                     )
                 }
             }

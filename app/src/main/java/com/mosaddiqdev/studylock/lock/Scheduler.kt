@@ -29,7 +29,7 @@ object Scheduler {
                 val key = "${due.plan.id}@${due.start}"
                 val left = Duration.between(now, due.end).toMillis()
                 if (key != store.skipped && left > 1_000) {
-                    store.startSession(due.plan.name, due.plan.apps, left, key)
+                    store.startSession(due.plan.name, due.plan.apps, left, key, due.plan.notifyApps)
                     running = true
                 }
             }

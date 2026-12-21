@@ -25,7 +25,13 @@ sealed interface Timing {
     }
 }
 
-data class Plan(val id: String, val name: String, val apps: Set<String>, val timing: Timing)
+/** [notify] is the apps whose notifications come through while it runs; null means every allowed app. */
+data class Plan(val id: String, val name: String, val apps: Set<String>, val timing: Timing, val notify: Set<String>? = null) {
+    val notifyApps get() = notify ?: apps
+
+    /** Changes the allowed apps; a newly allowed app brings its notifications, and a removed one takes them away. */
+    fun withApps(new: Set<String>) = copy(apps = new, notify = notifyApps.intersect(new) + (new - apps))
+}
 
 data class Occurrence(val plan: Plan, val start: LocalDateTime, val end: LocalDateTime)
 
