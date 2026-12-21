@@ -59,7 +59,7 @@ fun WelcomeScreen(onStart: () -> Unit, startPage: Int = 0) {
         Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.CenterEnd) {
             if (!last) {
                 Box(
-                    Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onStart).padding(horizontal = 12.dp),
+                    Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).tap(onClick = onStart).padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(stringResource(R.string.skip), style = StudioType.chip, color = Studio.palette.muted) }
             }

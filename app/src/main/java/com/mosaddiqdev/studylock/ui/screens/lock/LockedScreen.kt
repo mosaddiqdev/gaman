@@ -1,7 +1,14 @@
 package com.mosaddiqdev.studylock.ui.screens.lock
 
 import android.text.format.DateFormat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,6 +50,16 @@ fun LockedScreen(
     val context = LocalContext.current
     val wait = session.endEarlyWait
     val fraction = if (session.length > 0) session.remaining.toFloat() / session.length else 0f
+    // When the lock has only just started, the ruler fills tick by tick and the phone gives one firm tap.
+    val fresh = remember { session.length - session.remaining < 8_000 }
+    val fill = remember { Animatable(if (fresh) 0f else 1f) }
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(Unit) {
+        if (fresh) {
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            fill.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        }
+    }
 
     Page(
         bar = {
@@ -74,7 +91,7 @@ fun LockedScreen(
                     color = Studio.palette.muted,
                 )
                 Spacer(Modifier.height(12.dp))
-                DrainRuler(fraction)
+                DrainRuler(fraction * fill.value)
             }
         }
         if (declined && holder != null) {

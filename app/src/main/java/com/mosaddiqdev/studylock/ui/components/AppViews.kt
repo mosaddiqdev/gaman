@@ -55,7 +55,7 @@ fun AppStrip(apps: List<AppInfo>, onEdit: (() -> Unit)?, modifier: Modifier = Mo
         }
         if (onEdit != null) {
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Studio.palette.tile).clickable(role = Role.Button, onClick = onEdit),
+                Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Studio.palette.tile).tap(onClick = onEdit),
                 contentAlignment = Alignment.Center,
             ) {
                 androidx.compose.material3.Icon(
@@ -73,7 +73,7 @@ fun AppStrip(apps: List<AppInfo>, onEdit: (() -> Unit)?, modifier: Modifier = Mo
 @Composable
 fun AppCell(app: AppInfo, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).tap(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

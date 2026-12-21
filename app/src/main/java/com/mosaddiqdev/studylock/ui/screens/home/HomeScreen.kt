@@ -72,7 +72,7 @@ fun HomeScreen(
             scrolls = true,
             trailing = {
                 Box(
-                    Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.sessions), onClick = onSessions),
+                    Modifier.size(44.dp).tap(onClickLabel = stringResource(R.string.sessions), onClick = onSessions),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(Ph.CalendarBlank.res), stringResource(R.string.sessions), tint = Studio.palette.muted, modifier = Modifier.size(22.dp))

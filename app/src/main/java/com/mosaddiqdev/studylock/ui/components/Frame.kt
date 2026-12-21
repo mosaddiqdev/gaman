@@ -3,7 +3,11 @@ package com.mosaddiqdev.studylock.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Surface
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,8 +17,13 @@ import com.mosaddiqdev.studylock.ui.theme.Studio
 /** The margins and width every screen shares. */
 @Composable
 fun AppFrame(content: @Composable () -> Unit) {
+    val focus = LocalFocusManager.current
     Surface(Modifier.fillMaxSize(), color = Studio.palette.background) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        // A tap on empty space puts the keyboard away.
+        Box(
+            Modifier.fillMaxSize().safeDrawingPadding().pointerInput(Unit) { detectTapGestures { focus.clearFocus() } },
+            contentAlignment = Alignment.TopCenter,
+        ) {
             // Stay readable on tablets, foldables and phones held sideways.
             Box(Modifier.widthIn(max = 560.dp).fillMaxSize()) { content() }
         }

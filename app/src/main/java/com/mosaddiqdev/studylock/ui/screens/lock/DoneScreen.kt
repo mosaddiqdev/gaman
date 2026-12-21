@@ -1,7 +1,14 @@
 package com.mosaddiqdev.studylock.ui.screens.lock
 
 import android.text.format.DateFormat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,10 +37,17 @@ import java.util.Date
 fun DoneScreen(summary: Summary?, profile: Profile, progress: Progress, onHome: () -> Unit) {
     val context = LocalContext.current
     val format = DateFormat.getTimeFormat(context)
+    // The tick pops in with a little overshoot, and the phone taps once.
+    val pop = remember { Animatable(0.6f) }
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(Unit) {
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 320f))
+    }
     Page(footer = { KeyButton(stringResource(R.string.back_home), onHome) }) {
         Spacer(Modifier.weight(1f))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconTile(Ph.CheckBold, tone = Tone.Ok, size = 80)
+            IconTile(Ph.CheckBold, Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }, tone = Tone.Ok, size = 80)
             Text(
                 stringResource(R.string.done_title),
                 style = StudioType.title,

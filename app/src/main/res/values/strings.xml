@@ -31,7 +31,8 @@
     <string name="search">Search apps</string>
     <string name="done">Done</string>
     <string name="loading">Loading your apps…</string>
-    <string name="no_match">No app matches that name.</string>
+    <string name="no_match_title">No app named “%1$s”</string>
+    <string name="no_match">Check the spelling, or clear the search to see every app.</string>
     <string name="end_early">End early</string>
     <string name="end_in">You can end in %1$s</string>
     <string name="keep_studying">Keep studying</string>
@@ -158,8 +159,8 @@
     <string name="claim">Claim this name</string>
     <string name="skip_for_now">Skip for now</string>
     <string name="name_taken">That name is taken.</string>
-    <string name="no_internet">No internet. Try again.</string>
-    <string name="went_wrong">Something went wrong. Try again.</string>
+    <string name="no_internet">You’re offline. Check your connection, then try again.</string>
+    <string name="went_wrong">That didn’t go through on our side. Try again in a minute.</string>
     <string name="has_holder">Someone already holds your key.</string>
     <string name="lost_holder">You no longer have a key holder.</string>
     <string name="friends">Friends</string>
@@ -234,6 +235,7 @@
     <string name="lock_by_themselves">Lock by themselves</string>
     <string name="you_start_them">You start them</string>
     <string name="next_badge">Next</string>
+    <string name="sessions_empty_title">No sessions yet</string>
     <string name="sessions_empty">Make a session to lock at set times or to start with one tap.</string>
     <string name="edit_session">Edit session</string>
     <string name="you_start_from_home">You start it from Home</string>
@@ -288,6 +290,8 @@
     <string name="recovery_title">Keep this code safe</string>
     <string name="recovery_help">If you ever reinstall the app, this is the only way to get your name and key holder back.</string>
     <string name="recovery_warn">Write it down or send it to yourself now.</string>
+    <string name="recovery_copy">Tap to copy</string>
+    <string name="recovery_copied">Copied</string>
     <string name="recovery_share">Send it to myself</string>
     <string name="recovery_done">I’ve saved it</string>
     <string name="recovery_text">Study Lock recovery code for %1$s: %2$s</string>

@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
@@ -52,6 +54,7 @@ fun KeyButton(
     icon: Ph? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
     val pressed by interaction.collectIsPressedAsState()
     val drop by animateDpAsState(if (pressed) 1.dp else 0.dp, tween(110), label = "press")
     val light = look == KeyLook.Light
@@ -91,7 +94,10 @@ fun KeyButton(
                     Modifier
                 },
             )
-            .clickable(interaction, ripple(), enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(interaction, ripple(), enabled = enabled, role = Role.Button, onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                onClick()
+            }),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
             if (icon != null) Icon(painterResource(icon.res), null, tint = content, modifier = Modifier.size(22.dp))

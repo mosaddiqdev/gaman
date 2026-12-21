@@ -2,7 +2,11 @@ package com.mosaddiqdev.studylock.ui.app
 
 import android.text.format.DateFormat
 import android.text.format.DateUtils
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -260,7 +264,18 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
         // With nothing saved there is no list to go back to.
         screen = if (screen == Screen.EditSession && plans.isEmpty()) Screen.Home else parentOf(screen)
     }
-    BackHandler(enabled = shown != null && shown !in listOf(Screen.Home, Screen.Welcome)) { back() }
+    // Predictive back: while the edge swipe is held, the screen shrinks and rounds off like the
+    // system's own; letting go commits, and a swipe back to the edge cancels.
+    val gesture = remember { Animatable(0f) }
+    PredictiveBackHandler(enabled = shown != null && shown !in listOf(Screen.Home, Screen.Welcome)) { events ->
+        try {
+            events.collect { gesture.snapTo(it.progress) }
+            back()
+        } catch (e: CancellationException) {
+            // The swipe was called off.
+        }
+        scope.launch { gesture.animateTo(0f, tween(160)) }
+    }
 
     // Material "shared axis": a short slide with a fade. Off when the phone has animations off.
     val slide = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
@@ -269,6 +284,13 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     }
     AppFrame {
         AnimatedContent(
+            modifier = Modifier.graphicsLayer {
+                val p = gesture.value
+                scaleX = 1f - 0.08f * p
+                scaleY = 1f - 0.08f * p
+                shape = RoundedCornerShape((28 * p).dp)
+                clip = p > 0f
+            },
             targetState = shown,
             transitionSpec = {
                 val from = initialState
@@ -525,7 +547,7 @@ fun StudyLockApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                         friends.recoveryShown = true
                         screen = afterRecovery
                     },
-                    onBack = if (friends.recoveryShown) ::back else null,
+                    onBack = { screen = afterRecovery },
                 )
                 Screen.Recover -> RecoverScreen(
                     name = ownedName,

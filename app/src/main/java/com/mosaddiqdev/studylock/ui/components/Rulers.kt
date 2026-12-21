@@ -6,6 +6,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -27,7 +31,14 @@ private const val TICKS = 36 // 5 minutes to 3 hours
 /** Pick a length by tapping or sliding along the ruler. */
 @Composable
 fun DurationRuler(minutes: Int, description: String, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
+    val current by rememberUpdatedState(minutes)
     fun at(x: Float, width: Int) = (ceil(x / width * TICKS).toInt().coerceIn(1, TICKS)) * STEP
+    // A small tick for every new length under the finger.
+    fun pick(value: Int) {
+        if (value != current) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        onChange(value)
+    }
 
     Ticks(
         lit = minutes.coerceIn(STEP, TICKS * STEP) / STEP,
@@ -41,8 +52,8 @@ fun DurationRuler(minutes: Int, description: String, onChange: (Int) -> Unit, mo
                     true
                 }
             }
-            .pointerInput(Unit) { detectTapGestures { onChange(at(it.x, size.width)) } }
-            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> onChange(at(change.position.x, size.width)) } },
+            .pointerInput(Unit) { detectTapGestures { pick(at(it.x, size.width)) } }
+            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> pick(at(change.position.x, size.width)) } },
     )
 }
 

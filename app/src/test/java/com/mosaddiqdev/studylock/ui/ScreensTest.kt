@@ -97,6 +97,8 @@ class ScreensTest {
     @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, "Lecture, Music, Notes", {}, {}, {}, {}, {}) }
     @Test fun s05cTime() = sheet("05c-time") { TimeSheetContent("Start time", 19 * 60, {}, {}) }
 
+    @Test fun s04dSessionsEmpty() = shot("04d-sessions-empty") { SessionsScreen(emptyList(), null, {}, {}, {}) }
+    @Test fun s06bAppsLoading() = shot("06b-apps-loading") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", null, emptySet(), null, {}, {}, {}) }
     @Test fun s06Apps() = shot("06-apps") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("lecture", "music", "notes"), app("Settings"), {}, {}, {}) }
     @Test fun s07Offline() = shot("07-offline") { OfflineScreen({}, {}, {}) }
     @Test fun s08Locked() = shot("08-locked") { LockedScreen(session, open, 2, true, "rahim", false, false, {}, {}, {}, {}, {}, {}, {}, {}) }
@@ -121,7 +123,9 @@ class ScreensTest {
 
     @Test fun s10Done() = shot("10-done") { DoneScreen(Summary("Physics revision", 7_200_000, 1_800_000_000_000, 1_800_007_200_000, 0), profile, progress) {} }
 
-    @Test fun s02cRecovery() = shot("02c-recovery") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, null) }
+    @Test fun s02cRecovery() = shot("02c-recovery") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, {}) }
+    @Config(qualifiers = "w300dp-h640dp-xhdpi")
+    @Test fun s02cNarrow() = shot("02c-recovery-narrow") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, {}) }
     @Test fun s02dRecover() = shot("02d-recover") { RecoverScreen("mosaddiq", false, null, {}, {}) }
     @Test fun s11Share() = shot("11-share") { KeyHolderScreen(null, null, false, null, {}, {}, {}) }
     @Test fun s11bHolder() = shot("11b-holder") { KeyHolderScreen("rahim", null, false, null, {}, {}, {}) }

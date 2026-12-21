@@ -78,7 +78,7 @@ fun Segmented(
                         .then(
                             if (on) Modifier.innerShadow(pill, Shadow(radius = 0.dp, color = Color(0x14FFFFFF), offset = DpOffset(0.dp, 1.dp))) else Modifier,
                         )
-                        .selectable(on, role = Role.Tab, onClick = { onSelect(index) })
+                        .tapSelect(on, Role.Tab) { onSelect(index) }
                         .padding(horizontal = 10.dp),
                 ) {
                     Text(label, style = StudioType.chip, color = if (on) Studio.palette.text else Studio.palette.muted, maxLines = 1)
@@ -101,7 +101,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
             .clip(shape)
             .background(back)
             .innerShadow(shape, Shadow(radius = 0.dp, color = if (on) Color.White else Color(0x0FFFFFFF), offset = DpOffset(0.dp, 1.dp)))
-            .selectable(on, role = role, onClick = onClick)
+            .tapSelect(on, role, onClick)
             .padding(horizontal = 16.dp),
     ) {
         Text(text, style = StudioType.chip, color = if (on) Color(0xFF121213) else Studio.palette.text, maxLines = 1)
@@ -138,7 +138,7 @@ fun Switch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
             .size(width = 48.dp, height = 30.dp)
             .clip(CircleShape)
             .then(if (checked) Modifier.background(Light) else Modifier.background(Studio.palette.tile))
-            .toggleable(checked, role = Role.Switch, onValueChange = onChange),
+            .tapToggle(checked, Role.Switch, onChange),
     ) {
         Box(
             Modifier
@@ -175,7 +175,7 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             .heightIn(min = 40.dp)
             .clip(CircleShape)
             .background(tone.color())
-            .clickable(role = Role.Button, onClick = onClick)
+            .tap(onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {

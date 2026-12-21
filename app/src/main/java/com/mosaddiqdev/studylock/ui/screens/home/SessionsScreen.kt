@@ -41,13 +41,15 @@ fun SessionsScreen(
         footer = { KeyButton(stringResource(R.string.new_session), onNew) },
     ) {
         if (plans.isEmpty()) {
-            Text(stringResource(R.string.sessions_empty), style = StudioType.body, color = Studio.palette.muted, modifier = Modifier.padding(horizontal = 8.dp))
+            Spacer(Modifier.weight(1f))
+            EmptyState(Ph.CalendarBlank, stringResource(R.string.sessions_empty_title), stringResource(R.string.sessions_empty))
+            Spacer(Modifier.weight(1f))
         }
         if (timed.isNotEmpty()) {
             SectionLabel(stringResource(R.string.lock_by_themselves))
             timed.forEach { plan ->
                 val range = plan.timing as Timing.Range
-                Tray(Modifier.clip(TrayShape).clickable(role = Role.Button) { onOpen(plan) }) {
+                Tray(Modifier.clip(TrayShape).tap { onOpen(plan) }) {
                     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(plan.name, style = StudioType.detail, color = Studio.palette.muted, modifier = Modifier.weight(1f))

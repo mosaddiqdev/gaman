@@ -44,8 +44,8 @@ fun PickerScreen(
         }
         Spacer(Modifier.height(12.dp))
         when {
-            shown == null -> Text(stringResource(R.string.loading), style = StudioType.body, color = Studio.palette.muted, modifier = Modifier.padding(24.dp).weight(1f))
-            shown.isEmpty() -> Text(stringResource(R.string.no_match), style = StudioType.body, color = Studio.palette.muted, modifier = Modifier.padding(24.dp).weight(1f))
+            shown == null -> Box(Modifier.weight(1f).padding(horizontal = 16.dp)) { SkeletonRows(6, stringResource(R.string.loading)) }
+            shown.isEmpty() -> EmptyState(Ph.MagnifyingGlass, stringResource(R.string.no_match_title, query.trim()), stringResource(R.string.no_match), Modifier.weight(1f))
             else -> LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 item {
                     Tray {
@@ -55,7 +55,7 @@ fun PickerScreen(
                             TrayRow(
                                 app.label,
                                 appIcon = app.icon,
-                                modifier = Modifier.toggleable(on, role = Role.Checkbox) { checked ->
+                                modifier = Modifier.tapToggle(on, Role.Checkbox) { checked ->
                                     onChange(if (checked) chosen + app.packageName else chosen - app.packageName)
                                 },
                                 trailing = { CheckBox(on) },

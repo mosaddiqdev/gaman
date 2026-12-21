@@ -55,7 +55,7 @@ fun PassScreen(
                 TrayRow(
                     option.label,
                     appIcon = option.icon,
-                    modifier = Modifier.selectable(option.packageName == selected, role = Role.RadioButton) { selected = option.packageName },
+                    modifier = Modifier.tapSelect(option.packageName == selected, Role.RadioButton) { selected = option.packageName },
                     trailing = { CheckBox(option.packageName == selected) },
                 )
             }

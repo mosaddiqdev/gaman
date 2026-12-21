@@ -54,4 +54,5 @@ enum class Ph(@DrawableRes val res: Int) {
     XCircleFill(R.drawable.ph_x_circle_fill),
     LockSimpleOpen(R.drawable.ph_lock_simple_open),
     ShareNetwork(R.drawable.ph_share_network),
+    Copy(R.drawable.ph_copy),
 }

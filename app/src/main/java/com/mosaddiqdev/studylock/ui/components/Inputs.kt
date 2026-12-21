@@ -6,10 +6,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +61,7 @@ fun WellField(
     tone: Tone = Tone.Neutral,
     focus: FocusRequester? = null,
 ) {
+    val focusManager = LocalFocusManager.current
     Row(
         modifier.fillMaxWidth().well().heightIn(min = minHeight.dp).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
@@ -76,7 +83,8 @@ fun WellField(
                 singleLine = singleLine,
                 textStyle = StudioType.body.copy(color = Studio.palette.text),
                 cursorBrush = SolidColor(Studio.palette.text),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (singleLine) ImeAction.Done else ImeAction.Default),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 modifier = Modifier.fillMaxWidth().then(if (focus != null) Modifier.focusRequester(focus) else Modifier),
             )
         }
@@ -89,7 +97,7 @@ fun PickWell(label: String, value: String, onClick: () -> Unit, modifier: Modifi
     Column(
         modifier
             .well()
-            .clickable(role = Role.Button, onClick = onClick)
+            .tap(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -105,6 +113,11 @@ fun PickWell(label: String, value: String, onClick: () -> Unit, modifier: Modifi
 @Composable
 fun CodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral, focus: FocusRequester? = null) {
     val description = value.chunked(1).joinToString(" ")
+    val focusManager = LocalFocusManager.current
+    val haptic = LocalHapticFeedback.current
+    // A tick when the sixth digit lands, a firm knock when the code was wrong.
+    LaunchedEffect(value.length == 6) { if (value.length == 6) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+    LaunchedEffect(tone) { if (tone == Tone.Stop) haptic.performHapticFeedback(HapticFeedbackType.Reject) }
     Box(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().semantics { contentDescription = description },
@@ -135,7 +148,8 @@ fun CodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier = Mo
         BasicTextField(
             value = value,
             onValueChange = { onChange(it.filter(Char::isDigit).take(6)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             textStyle = StudioType.body.copy(color = Color.Transparent),
             cursorBrush = SolidColor(Color.Transparent),
             modifier = Modifier.matchParentSize().then(if (focus != null) Modifier.focusRequester(focus) else Modifier),

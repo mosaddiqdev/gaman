@@ -24,3 +24,15 @@ fun Context.share(text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     startActivity(Intent.createChooser(send, null))
 }
+
+/** Puts [text] on the clipboard, marked sensitive so Android hides it in the paste preview. */
+fun Context.copyText(text: String): Boolean = try {
+    val clip = android.content.ClipData.newPlainText("Study Lock", text)
+    clip.description.extras = android.os.PersistableBundle().apply {
+        putBoolean("android.content.extra.IS_SENSITIVE", true)
+    }
+    (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip)
+    true
+} catch (e: RuntimeException) {
+    false
+}

@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -92,6 +95,11 @@ private fun Wheel(count: Int, selected: Int, label: (Int) -> String, onSelect: (
     val state = rememberLazyListState(initialFirstVisibleItemIndex = selected.coerceIn(0, count - 1))
     val fling = rememberSnapFlingBehavior(state)
     val latest by rememberUpdatedState(onSelect)
+    val haptic = LocalHapticFeedback.current
+    // One tick each time a value passes the middle.
+    LaunchedEffect(state) {
+        snapshotFlow { state.firstVisibleItemIndex }.drop(1).collect { haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
+    }
     LaunchedEffect(state) {
         snapshotFlow { state.firstVisibleItemIndex to state.isScrollInProgress }.collect { (index, moving) ->
             if (!moving && index in 0 until count) latest(index)
@@ -210,7 +218,7 @@ fun DateSheetContent(
                                     .size(40.dp)
                                     .clip(CircleShape)
                                     .then(if (on) Modifier.background(Color(0xFFEFEEEB)) else Modifier)
-                                    .then(if (past) Modifier else Modifier.clickable(role = Role.Button) { onPick(date) }),
+                                    .then(if (past) Modifier else Modifier.tap { onPick(date) }),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
