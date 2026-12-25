@@ -8,6 +8,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import com.mosaddiqdev.gaman.ui.theme.color
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -49,14 +51,19 @@ fun RecoveryScreen(code: String, onShare: () -> Unit, onDone: () -> Unit, onBack
                     .padding(vertical = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        code,
-                        style = StudioType.figures(26f, FontWeight.SemiBold),
-                        color = Studio.palette.text,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                    val measurer = rememberTextMeasurer()
+                    val base = StudioType.figures(26f, FontWeight.SemiBold)
+                    // The biggest size, down to 16, at which the whole code fits on one line.
+                    val size = remember(code, constraints.maxWidth) {
+                        (26 downTo 16).firstOrNull { candidate ->
+                            measurer.measure(code, base.copy(fontSize = candidate.sp), softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
+                        } ?: 16
+                    }
+                    // Only a phone narrower than that scrolls sideways.
+                    Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+                        Text(code, style = base.copy(fontSize = size.sp), color = Studio.palette.text, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }

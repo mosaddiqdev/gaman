@@ -76,10 +76,13 @@ class ScreensTest {
     private val maths = Plan("b", "Maths", emptySet(), Timing.Length(60))
     private val profile = Profile("JEE", null, "I want that rank.")
     private val progress = Progress(58 * 60_000L, listOf(30, 50, 5, 20, 55, 10, 58).map { it * 60_000L }, 4, 20)
-    private val session = SessionState("Physics revision", setOf("lecture", "music", "notes"), 1_800_000_000_000, 1_928_000, 7_200_000, null, 0, null)
+    // One evening runs through every picture: Physics revision, Friday 25 December, 7 to 9 PM.
+    // The phone looks at it at 8:27 PM, with 32:08 left.
+    private val start = java.time.LocalDate.of(2026, 12, 25).atTime(19, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private val session = SessionState("Physics revision", setOf("lecture", "music", "notes"), start + 7_200_000, 1_928_000, 7_200_000, null, 0, null)
 
     private fun home(ready: Boolean = true, progress: Progress = this.progress, holder: String? = "rahim") = shot(if (ready) "04-home" else "04b-home-first-day") {
-        HomeScreen(listOf(maths), 0, {}, {}, 45, {}, "12:21 PM", "Next: Morning reading, Fri 6:45 AM", stays, {}, holder, {}, ready, {}, profile, progress, {}, {})
+        HomeScreen(listOf(maths), 0, {}, {}, 45, {}, "5:58 PM", "Next: Physics revision, today 7:00 PM", stays, {}, holder, {}, ready, {}, profile, progress, {}, {})
     }
 
     @Test fun s01Welcome() = shot("01-welcome") { WelcomeScreen({}) }
@@ -92,7 +95,7 @@ class ScreensTest {
 
     @Test fun s04Home() = home()
     @Test fun s04bFirstDay() = home(ready = false, progress = Progress(0, List(7) { 0L }, 0, null), holder = null)
-    @Test fun s04cSessions() = shot("04c-sessions") { SessionsScreen(listOf(morning, evening, maths), "m", {}, {}, {}) }
+    @Test fun s04cSessions() = shot("04c-sessions") { SessionsScreen(listOf(morning, evening, maths), "a", {}, {}, {}) }
     @Test fun s05Edit() = shot("05-edit") { EditSessionScreen(evening, emptyList(), false, "Lecture, Music, Notes", {}, {}, {}, {}, {}) }
     @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, "Lecture, Music, Notes", {}, {}, {}, {}, {}) }
     @Test fun s05cTime() = sheet("05c-time") { TimeSheetContent("Start time", 19 * 60, {}, {}) }
@@ -111,7 +114,7 @@ class ScreensTest {
         val context = RuntimeEnvironment.getApplication()
         val overlay = LockOverlay(context)
         val view = overlay.build("Instagram", "Physics revision", 2, "“I want that rank.”", {}, {})
-        overlay.update(1_928_000, 2_700_000)
+        overlay.update(1_928_000, 7_200_000)
         fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
         view.measure(exactly(780), exactly(1688))
         view.layout(0, 0, 780, 1688)
@@ -122,9 +125,11 @@ class ScreensTest {
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun s10Done() = shot("10-done") { DoneScreen(Summary("Physics revision", 7_200_000, 1_800_000_000_000, 1_800_007_200_000, 0), profile, progress) {} }
+    @Test fun s10Done() = shot("10-done") { DoneScreen(Summary("Physics revision", 7_200_000, start, start + 7_200_000, 0), profile, progress) {} }
 
     @Test fun s02cRecovery() = shot("02c-recovery") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, {}) }
+    @Config(qualifiers = "w240dp-h560dp-xhdpi")
+    @Test fun s02cNarrowest() = shot("02c-recovery-narrowest") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, {}) }
     @Config(qualifiers = "w300dp-h640dp-xhdpi")
     @Test fun s02cNarrow() = shot("02c-recovery-narrow") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, {}) }
     @Test fun s02dRecover() = shot("02d-recover") { RecoverScreen("mosaddiq", false, null, {}, {}) }
