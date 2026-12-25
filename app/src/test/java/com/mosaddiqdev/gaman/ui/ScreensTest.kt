@@ -54,6 +54,12 @@ class ScreensTest {
         }
     }
 
+    /** Brand icons (Iconify "logos" and Simple Icons, both CC0) stand in for the real launcher icons. */
+    private fun brand(name: String): ImageBitmap? =
+        javaClass.getResourceAsStream("/icons/${name.lowercase().replace(' ', '_')}.png")?.use {
+            android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+        }
+
     private fun icon(letter: String): ImageBitmap {
         val bitmap = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(36, 36, 39) }
@@ -66,20 +72,20 @@ class ScreensTest {
         return bitmap.asImageBitmap()
     }
 
-    private fun app(name: String) = AppInfo(name.lowercase(), name, icon(name.take(1)))
+    private fun app(name: String) = AppInfo(name.lowercase(), name, brand(name) ?: icon(name.take(1)))
 
-    private val apps get() = listOf("Lecture", "Music", "Notes", "Instagram", "YouTube").map(::app)
-    private val open get() = listOf("Lecture", "Music", "Notes", "Clock").map(::app)
+    private val apps get() = listOf("YouTube", "YouTube Music", "Notion", "Instagram", "Notes").map(::app)
+    private val open get() = listOf("YouTube", "YouTube Music", "Notion", "Clock").map(::app)
     private val stays get() = apps.take(3)
-    private val evening = Plan("a", "Physics revision", setOf("lecture", "music", "notes"), Timing.Range(19 * 60, 21 * 60, setOf(1, 3, 5)))
-    private val morning = Plan("m", "Morning reading", setOf("lecture"), Timing.Range(6 * 60 + 45, 8 * 60, (1..7).toSet()))
+    private val evening = Plan("a", "Physics revision", setOf("youtube", "youtube music", "notion"), Timing.Range(19 * 60, 21 * 60, setOf(1, 3, 5)))
+    private val morning = Plan("m", "Morning reading", setOf("youtube"), Timing.Range(6 * 60 + 45, 8 * 60, (1..7).toSet()))
     private val maths = Plan("b", "Maths", emptySet(), Timing.Length(60))
     private val profile = Profile("JEE", null, "I want that rank.")
     private val progress = Progress(58 * 60_000L, listOf(30, 50, 5, 20, 55, 10, 58).map { it * 60_000L }, 4, 20)
     // One evening runs through every picture: Physics revision, Friday 25 December, 7 to 9 PM.
     // The phone looks at it at 8:27 PM, with 32:08 left.
     private val start = java.time.LocalDate.of(2026, 12, 25).atTime(19, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-    private val session = SessionState("Physics revision", setOf("lecture", "music", "notes"), start + 7_200_000, 1_928_000, 7_200_000, null, 0, null)
+    private val session = SessionState("Physics revision", setOf("youtube", "youtube music", "notion"), start + 7_200_000, 1_928_000, 7_200_000, null, 0, null)
 
     private fun home(ready: Boolean = true, progress: Progress = this.progress, holder: String? = "rahim") = shot(if (ready) "04-home" else "04b-home-first-day") {
         HomeScreen(listOf(maths), 0, {}, {}, 45, {}, "5:58 PM", "Next: Physics revision, today 7:00 PM", stays, {}, holder, {}, ready, {}, profile, progress, {}, {})
@@ -96,14 +102,14 @@ class ScreensTest {
     @Test fun s04Home() = home()
     @Test fun s04bFirstDay() = home(ready = false, progress = Progress(0, List(7) { 0L }, 0, null), holder = null)
     @Test fun s04cSessions() = shot("04c-sessions") { SessionsScreen(listOf(morning, evening, maths), "a", {}, {}, {}) }
-    @Test fun s05Edit() = shot("05-edit") { EditSessionScreen(evening, emptyList(), false, "Lecture, Music, Notes", {}, {}, {}, {}, {}) }
-    @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, "Lecture, Music, Notes", {}, {}, {}, {}, {}) }
+    @Test fun s05Edit() = shot("05-edit") { EditSessionScreen(evening, emptyList(), false, "YouTube, YouTube Music, Notion", {}, {}, {}, {}, {}) }
+    @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, "YouTube, YouTube Music, Notion", {}, {}, {}, {}, {}) }
     @Test fun s05cTime() = sheet("05c-time") { TimeSheetContent("Start time", 19 * 60, {}, {}) }
 
     @Test fun s04dSessionsEmpty() = shot("04d-sessions-empty") { SessionsScreen(emptyList(), null, {}, {}, {}) }
     @Test fun s06bAppsLoading() = shot("06b-apps-loading") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", null, emptySet(), null, {}, {}, {}) }
-    @Test fun s06Apps() = shot("06-apps") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("lecture", "music", "notes"), app("Settings"), {}, {}, {}, notify = setOf("lecture", "notes")) }
-    @Test fun s06cAppsMuted() = shot("06c-apps-muted") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("lecture", "music", "notes"), app("Settings"), {}, {}, {}, notify = emptySet()) }
+    @Test fun s06Apps() = shot("06-apps") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("youtube", "youtube music", "notion"), app("Settings"), {}, {}, {}, notify = setOf("youtube", "notion")) }
+    @Test fun s06cAppsMuted() = shot("06c-apps-muted") { PickerScreen("Stays open", "What do you need? Phone and clock always open.", apps, setOf("youtube", "youtube music", "notion"), app("Settings"), {}, {}, {}, notify = emptySet()) }
     @Test fun s07Offline() = shot("07-offline") { OfflineScreen({}, {}, {}) }
     @Test fun s08Locked() = shot("08-locked") { LockedScreen(session, open, 2, true, "rahim", false, false, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun s08bEnding() = shot("08b-ending") { LockedScreen(session.copy(endEarlyWait = 252_000), open, 2, true, null, false, false, {}, {}, {}, {}, {}, {}, {}, {}) }
@@ -113,7 +119,7 @@ class ScreensTest {
     @Test fun s09Blocked() {
         val context = RuntimeEnvironment.getApplication()
         val overlay = LockOverlay(context)
-        val view = overlay.build("Instagram", "Physics revision", 2, "“I want that rank.”", {}, {})
+        val view = overlay.build("Instagram", "Physics revision", 2, "“I want that rank.”", {}, {}, android.graphics.drawable.BitmapDrawable(context.resources, android.graphics.BitmapFactory.decodeStream(javaClass.getResourceAsStream("/icons/instagram.png"))))
         overlay.update(1_928_000, 7_200_000)
         fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
         view.measure(exactly(780), exactly(1688))
