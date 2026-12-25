@@ -54,11 +54,11 @@ fun RecoveryScreen(code: String, onShare: () -> Unit, onDone: () -> Unit, onBack
                 BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                     val measurer = rememberTextMeasurer()
                     val base = StudioType.figures(26f, FontWeight.SemiBold)
-                    // The biggest size, down to 16, at which the whole code fits on one line.
+                    // The biggest size, down to 12, at which the whole code fits on one line.
                     val size = remember(code, constraints.maxWidth) {
-                        (26 downTo 16).firstOrNull { candidate ->
+                        (26 downTo 12).firstOrNull { candidate ->
                             measurer.measure(code, base.copy(fontSize = candidate.sp), softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
-                        } ?: 16
+                        } ?: 12
                     }
                     // Only a phone narrower than that scrolls sideways.
                     Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {

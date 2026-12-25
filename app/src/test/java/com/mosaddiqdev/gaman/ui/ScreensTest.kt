@@ -125,7 +125,7 @@ class ScreensTest {
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun s10Done() = shot("10-done") { DoneScreen(Summary("Physics revision", 7_200_000, start, start + 7_200_000, 0), profile, progress) {} }
+    @Test fun s10Done() = shot("10-done") { DoneScreen(Summary("Physics revision", 7_200_000, start, start + 7_200_000, 0), profile, Progress(178 * 60_000L, listOf(30, 50, 5, 20, 55, 10, 178).map { it * 60_000L }, 5, 20)) {} }
 
     @Test fun s02cRecovery() = shot("02c-recovery") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, {}) }
     @Config(qualifiers = "w240dp-h560dp-xhdpi")
