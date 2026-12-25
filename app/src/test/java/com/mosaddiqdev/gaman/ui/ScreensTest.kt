@@ -56,7 +56,7 @@ class ScreensTest {
 
     /** Brand icons (Iconify "logos" and Simple Icons, both CC0) stand in for the real launcher icons. */
     private fun brand(name: String): ImageBitmap? =
-        javaClass.getResourceAsStream("/icons/${name.lowercase().replace('yt music', 'youtube music').replace(' ', '_')}.png")?.use {
+        javaClass.getResourceAsStream("/icons/${name.lowercase().replace("yt music", "youtube music").replace(' ', '_')}.png")?.use {
             android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
         }
 
