@@ -168,7 +168,7 @@ class Friends(private val context: Context) {
     }
 
     companion object {
-        const val SITE = "https://mosaddiqdev.github.io/study-lock/"
+        const val SITE = "https://mosaddiqdev.github.io/gaman/"
         private val lock = Any()
     }
 }

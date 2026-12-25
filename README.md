@@ -9,7 +9,7 @@ Not built yet: saved and repeating sessions, friend key holder, unlock requests.
 
 ## Get the APK
 
-Open **Actions**, pick the latest **Build APK** run and download `study-lock-apk`.
+Open **Actions**, pick the latest **Build APK** run and download `gaman-apk`.
 
 ## Docs
 
