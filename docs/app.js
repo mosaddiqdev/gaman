@@ -1,4 +1,4 @@
-// The key holder's side of Study Lock. Friends use it in a browser, no install.
+// The key holder's side of Gaman. Friends use it in a browser, no install.
 const API = 'https://rihaynfoonfxbmdbovfk.supabase.co'
 const KEY = 'sb_publishable_1n2DlGAMT2HFerwnRVEo8g_3sk25RZT'
 const app = document.getElementById('app')

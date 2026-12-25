@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.mosaddiqdev.studylock"
+    namespace = "com.mosaddiqdev.gaman"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mosaddiqdev.studylock"
+        applicationId = "com.mosaddiqdev.gaman"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.10"
+        versionCode = 11
+        versionName = "0.11"
     }
     // CI signs with one fixed key so a new APK installs over the old one.
     val keystore = System.getenv("KEYSTORE_FILE")

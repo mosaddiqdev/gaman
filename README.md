@@ -1,4 +1,4 @@
-# Study Lock
+# Gaman
 
 Android app that locks your phone while you study.
 

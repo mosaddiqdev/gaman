@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Study Lock</string>
+    <string name="app_name">Gaman</string>
     <string name="get_started">Get started</string>
     <string name="welcome_title">Your phone, closed until you’re done.</string>
     <string name="welcome_help">You pick what stays open. Everything else waits.</string>
@@ -174,8 +174,8 @@
     <string name="share_link">Share your friend link</string>
     <string name="share_help">Your friend opens it in their browser. No app needed. They can then see your sessions and unlock you.</string>
     <string name="holds_your_key">Holds your key</string>
-    <string name="invite_text">Hold my Study Lock key: %1$s</string>
-    <string name="tell_text">I sent you an unlock request on Study Lock: %1$s</string>
+    <string name="invite_text">Hold my Gaman key: %1$s</string>
+    <string name="tell_text">I sent you an unlock request on Gaman: %1$s</string>
     <string name="no_holder">No key holder yet</string>
     <string name="no_holder_help">Share your link with a friend</string>
     <string name="share">Share</string>
@@ -301,7 +301,7 @@
     <string name="recovery_copied">Copied</string>
     <string name="recovery_share">Send it to myself</string>
     <string name="recovery_done">I’ve saved it</string>
-    <string name="recovery_text">Study Lock recovery code for %1$s: %2$s</string>
+    <string name="recovery_text">Gaman recovery code for %1$s: %2$s</string>
     <string name="own_name">This is my name</string>
     <string name="recover_title">Get your name back</string>
     <string name="recover_help">Type the recovery code you saved when you first claimed %1$s.</string>

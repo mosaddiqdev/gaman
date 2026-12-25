@@ -15,7 +15,7 @@ When a blocked app appears, it goes to the home screen and draws the lock overla
 | Incoming call, alarm | Still works |
 | Restart during a session | Lock returns |
 | Change the clock during a session | Time left does not change |
-| Swipe Study Lock from recents | Still locked |
+| Swipe Gaman from recents | Still locked |
 | Xiaomi, Oppo, Vivo, Realme | Still locked after 30 minutes |
 
 ## Known limits
