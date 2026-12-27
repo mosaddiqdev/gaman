@@ -12,6 +12,7 @@ let invite = new URLSearchParams(location.hash.slice(1)).get('invite')
 let inviter = null
 let view = { name: 'home' }
 let offline = false
+let loading = !read('friends')
 
 class ApiError extends Error {}
 
@@ -50,6 +51,18 @@ const MESSAGES = {
 const explain = (error) =>
   error instanceof ApiError ? MESSAGES[error.message] || 'Something went wrong. Try again.' : 'No internet. Try again.'
 
+// What went wrong, in one word, for the full-screen explanations.
+const reason = (error) =>
+  !(error instanceof ApiError) ? 'offline' : ['bad_invite', 'own_invite', 'has_holder'].includes(error.message) ? error.message : 'other'
+
+const PROBLEMS = {
+  bad_invite: { icon: 'link', tone: 'wait', title: 'This link doesn’t work', text: 'It has expired or was already used. Ask your friend to share a new one from Gaman.', action: 'Back to your keys' },
+  own_invite: { icon: 'key', tone: '', title: 'That’s your own link', text: 'Send it to a friend. When they open it, they can hold your key.', action: 'Back to your keys' },
+  has_holder: { icon: 'lock-simple', tone: '', title: 'Someone already holds this key', text: 'A key has one holder at a time. Ask your friend who holds it now.', action: 'Back to your keys' },
+  offline: { icon: 'wifi-slash', tone: 'wait', title: 'No internet', text: 'Connect to Wi-Fi or mobile data, then try again.', action: 'Try again', retry: true },
+  other: { icon: 'warning-circle', tone: 'stop', title: 'Something went wrong', text: 'It’s on our side. Give it a moment, then try again.', action: 'Try again', retry: true },
+}
+
 // Text only ever goes in through textContent, so nothing a friend types can run here.
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag)
@@ -86,6 +99,26 @@ const bottom = (...children) => el('div', { className: 'bottom' }, ...children)
 const tray = (...children) => el('div', { className: 'tray' }, ...children)
 const hero = (...children) => tray(el('div', { className: 'hero' }, ...children.filter(Boolean)))
 const detail = (text) => el('small', { textContent: text })
+
+// A whole screen for one thing: an icon, what happened, what to do about it.
+function stateScreen({ icon: name, tone = '', title: heading, text }, ...actions) {
+  show(
+    el('div', { className: 'state' }, tile(name, tone, true), title(heading), el('p', { textContent: text })),
+    actions.length ? bottom(...actions) : null,
+  )
+}
+
+function skeleton() {
+  const line = (width, height = 14) => { const node = el('i', { className: 'sk' }); node.style.width = width; node.style.height = height + 'px'; return node }
+  const rows = [0, 1, 2].map(() => el('div', { className: 'row', ariaHidden: 'true' },
+    el('i', { className: 'sk round' }),
+    el('div', { className: 'text sks' }, line('38%', 16), line('58%')),
+  ))
+  return el('div', { className: 'tray', role: 'status', ariaLabel: 'Loading' }, ...rows)
+}
+
+const banner = (iconName, heading, text) =>
+  el('div', { className: 'problem quiet', role: 'status' }, icon(iconName), el('div', { className: 'text' }, el('span', { textContent: heading }), detail(text)))
 
 function row(lead, name, sub, { onClick, end } = {}) {
   const node = el(onClick ? 'button' : 'div', { className: 'row' },
@@ -147,9 +180,22 @@ async function openInvite() {
     inviter = await rpc('peek_invite', { invite })
     go({ name: 'invite' })
   } catch (error) {
-    dropInvite()
-    go({ name: 'home', error: explain(error) })
+    // No internet keeps the link, so Try again works. A dead link is dropped.
+    if (reason(error) !== 'offline') dropInvite()
+    go({ name: 'problem', why: reason(error) })
   }
+}
+
+function problemScreen() {
+  const problem = PROBLEMS[view.why] || PROBLEMS.other
+  const again = problem.retry && invite
+  stateScreen(problem,
+    button(problem.action, async () => {
+      if (again) return openInvite()
+      if (problem.retry) { loading = true; go({ name: 'home' }); return refresh() }
+      go({ name: 'home' })
+    }),
+  )
 }
 
 function dropInvite() {
@@ -174,7 +220,11 @@ function inviteScreen() {
           dropInvite()
           view = { name: 'home' }
           await refresh()
-        } catch (error) { go({ name: 'invite', error: explain(error) }) }
+        } catch (error) {
+          const why = reason(error)
+          if (why === 'offline') go({ name: 'invite', error: explain(error) })
+          else { dropInvite(); go({ name: 'problem', why }) }
+        }
       }),
       button('No thanks', async () => { dropInvite(); go({ name: 'home' }) }, 'key dim'),
     ),
@@ -196,11 +246,28 @@ function homeScreen() {
   ))
   show(
     el('div', { className: 'bar' }, el('h2', { textContent: 'Keys you hold' })),
-    offline && note('No internet. Codes still work.'),
+    offline && banner('wifi-slash', 'No internet', 'Codes still work. The rest will catch up.'),
     problem(view.error),
-    rows.length ? tray(...rows) : note('None yet. When a friend sends you their link, open it here.'),
-    el('div', { className: 'fill' }),
-    note('A new friend’s link opens here.'),
+    rows.length ? tray(...rows) : loading ? skeleton() : null,
+    !rows.length && !loading && emptyHome(),
+    rows.length ? el('div', { className: 'fill' }) : null,
+    rows.length ? note('A new friend’s link opens here.') : null,
+  )
+}
+
+function emptyHome() {
+  const step = (name, text, sub) => row(tile(name), text, sub)
+  return el('div', { className: 'fill empty' },
+    el('div', { className: 'state' },
+      tile('keyhole', '', true),
+      title('No keys yet'),
+      el('p', { textContent: 'A friend who wants you to hold their key sends you a link. Open it, and it shows up here.' }),
+    ),
+    tray(
+      step('paper-plane-tilt', 'They share their link', 'From the Friends screen in Gaman'),
+      step('hand-tap', 'You tap it', 'It opens in this browser, no app needed'),
+      step('key', 'You hold their key', 'You see their sessions and answer unlock requests'),
+    ),
   )
 }
 
@@ -215,7 +282,8 @@ function personScreen(person) {
       el('h1', { textContent: person.name }),
       detail(on ? `Locked for ${status.name}, since ${time(status.since)}` : 'Not locked right now'),
     ),
-    offline && note('No internet, so this may be out of date.'),
+    offline && banner('wifi-slash', 'No internet', 'What you see may be out of date.'),
+    !on && tray(row(tile('hourglass'), 'Nothing to do right now', 'If they ask to unlock, the request shows up here')),
     on && tray(
       row(tile('clock'), 'Ends', time(status.ends)),
       row(tile('squares-four'), 'Allowed apps', status.apps.join(', ') || 'Only phone and clock'),
@@ -303,6 +371,7 @@ async function codeScreen(person) {
 }
 
 function render() {
+  if (view.name === 'problem') return problemScreen()
   if (view.name === 'invite') return inviteScreen()
   const person = data.holding.find((p) => p.id === view.id)
   if (view.name === 'code' && person) return codeScreen(person)
@@ -320,7 +389,8 @@ async function refresh() {
   } catch (error) {
     offline = !(error instanceof ApiError)
   }
-  const now = JSON.stringify([data, offline, view, Math.floor(Date.now() / 60000)])
+  loading = false
+  const now = JSON.stringify([data, offline, loading, view, Math.floor(Date.now() / 60000)])
   if (now !== drawn) {
     drawn = now
     render()

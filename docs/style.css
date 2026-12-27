@@ -30,6 +30,7 @@ svg{width:1em;height:1em;fill:currentColor;flex:none}
 .row .end{color:var(--faint);font-size:16px}
 button.row:active{background-color:rgba(255,255,255,.03)}
 .tile{width:44px;height:44px;border-radius:13px;background:var(--tile);display:grid;place-items:center;font-size:22px;flex:none}
+.tile.stop{background:rgba(238,123,114,.15);color:var(--stop)}
 .tile.wait{background:rgba(232,185,92,.15);color:var(--wait)}
 .tile.big{width:72px;height:72px;border-radius:20px;font-size:36px}
 .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#FBFAF8,#D9D8D4);color:#121213;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
@@ -63,3 +64,20 @@ button.row:active{background-color:rgba(255,255,255,.03)}
 .ticks i{flex:1;border-radius:2px;background:#3A3A3D}
 .ticks i.on{background:var(--text)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.problem.quiet{font-weight:500}
+.problem.quiet svg{color:var(--wait)}
+.problem .text{flex:1;min-width:0}
+.problem.quiet small{display:block;font-size:13.5px;color:var(--muted)}
+.state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:8px 8px 4px;text-align:center}
+.state .tile.big{margin-bottom:8px}
+.state h1{font-size:26px}
+.state p{max-width:32ch}
+.fill.empty{display:flex;flex-direction:column;justify-content:center;gap:28px}
+#app>.state{flex:1}
+.sk{display:block;border-radius:8px;background:var(--tile);animation:pulse 1.4s ease-in-out infinite}
+.sk.round{width:44px;height:44px;border-radius:50%;flex:none}
+.sks{display:flex;flex-direction:column;gap:8px}
+@keyframes pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+noscript{display:block;padding:24px 16px;color:var(--muted);text-align:center}
