@@ -399,7 +399,8 @@ async function refresh() {
 
 async function start() {
   if (!read('name')) {
-    // Without a link there is nothing to sign up for yet.
+    // Without a link there is nothing to sign up for yet, and nothing to load.
+    loading = false
     return invite ? nameScreen() : render()
   }
   if (invite) return openInvite()
