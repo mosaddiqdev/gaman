@@ -36,7 +36,21 @@ data class Plan(val id: String, val name: String, val apps: Set<String>, val tim
 
 data class Occurrence(val plan: Plan, val start: LocalDateTime, val end: LocalDateTime)
 
+/** What to do about a scheduled session whose time it is. */
+enum class Due { Lock, NoHolder, Leave }
+
 object Schedule {
+    /**
+     * [occurrence] names this run, [skipped] is one already ended early and [missed] one that
+     * found no key holder. Nobody is ever locked with no one to let them out, and a run that
+     * was missed stays missed, so choosing a holder later does not lock the phone by surprise.
+     */
+    fun due(occurrence: String, skipped: String?, missed: String?, hasHolder: Boolean, left: Long): Due = when {
+        occurrence == skipped || occurrence == missed || left <= 1_000 -> Due.Leave
+        hasHolder -> Due.Lock
+        else -> Due.NoHolder
+    }
+
     private fun occurrences(plans: List<Plan>, now: LocalDateTime) = plans.flatMap { plan ->
         val range = plan.timing as? Timing.Range ?: return@flatMap emptyList()
         // Yesterday catches a session that runs past midnight.

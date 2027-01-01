@@ -33,6 +33,8 @@ fun EditSessionScreen(
     draft: Plan,
     others: List<Plan>,
     isNew: Boolean,
+    /** Without a key holder, saving never locks. */
+    hasHolder: Boolean,
     appNames: String,
     onChange: (Plan) -> Unit,
     onApps: () -> Unit,
@@ -74,7 +76,7 @@ fun EditSessionScreen(
                 Tray { TrayRow(problem, icon = Ph.WarningCircle, tone = Tone.Stop) }
             }
             KeyButton(
-                stringResource(if (Schedule.active(listOf(draft.copy(timing = result)), now) != null) R.string.save_and_lock else R.string.save_session),
+                stringResource(if (hasHolder && Schedule.active(listOf(draft.copy(timing = result)), now) != null) R.string.save_and_lock else R.string.save_session),
                 { onSave(draft.copy(name = draft.name.trim().ifEmpty { fallbackName }, timing = result)) },
                 enabled = problem == null,
             )

@@ -37,6 +37,7 @@ import com.mosaddiqdev.gaman.lock.LockService
 import com.mosaddiqdev.gaman.lock.Scheduler
 import com.mosaddiqdev.gaman.ui.components.AppFrame
 import com.mosaddiqdev.gaman.ui.components.clockTime
+import com.mosaddiqdev.gaman.ui.components.copyText
 import com.mosaddiqdev.gaman.ui.components.openAppInfo
 import com.mosaddiqdev.gaman.ui.components.openSettings
 import com.mosaddiqdev.gaman.ui.components.share
@@ -60,11 +61,11 @@ private enum class Screen {
     Home, Sessions, SessionCode, EditSession, SessionApps, Offline,
     Settings, EditName, Goal, Permissions, Apps, Emergency, OfflineGuide,
     Pass, Done,
-    ClaimName, Recovery, Recover, Friends, Ask, AskApps, UnlockCode, EmergencyCode, RemoveHolder,
+    ClaimName, Recovery, Recover, Friends, Ask, AskApps, UnlockCode, EmergencyCode, RemoveHolder, Accepted,
 }
 
 // What can be opened while a session is running.
-private val whileRunning = listOf(Screen.Pass, Screen.Ask, Screen.AskApps, Screen.UnlockCode)
+private val whileRunning = listOf(Screen.Pass, Screen.Ask, Screen.AskApps, Screen.UnlockCode, Screen.Friends)
 
 private fun parentOf(screen: Screen) = when (screen) {
     Screen.SessionCode, Screen.EditSession -> Screen.Sessions
@@ -72,7 +73,8 @@ private fun parentOf(screen: Screen) = when (screen) {
     Screen.Recovery -> Screen.Settings
     Screen.SessionApps -> Screen.EditSession
     Screen.AskApps -> Screen.Ask
-    Screen.EmergencyCode, Screen.RemoveHolder -> Screen.Settings
+    Screen.EmergencyCode -> Screen.Settings
+    Screen.RemoveHolder -> Screen.Friends
     Screen.EditName, Screen.Goal, Screen.Permissions, Screen.Emergency, Screen.OfflineGuide -> Screen.Settings
     Screen.Username -> Screen.Welcome
     Screen.FirstPermissions -> Screen.Username
@@ -81,7 +83,7 @@ private fun parentOf(screen: Screen) = when (screen) {
 
 /** How far in the app a screen is. Going deeper slides forward, coming back slides back. */
 private fun depthOf(screen: Screen?) = when (screen) {
-    null, Screen.Home, Screen.Welcome -> 0
+    null, Screen.Home, Screen.Welcome, Screen.Accepted -> 0
     Screen.Username, Screen.Settings, Screen.Sessions, Screen.Apps, Screen.Pass, Screen.Ask, Screen.Friends,
     Screen.ClaimName, Screen.Offline, Screen.Done, Screen.Permissions -> 1
     Screen.Recovery, Screen.Recover, Screen.FirstPermissions, Screen.SessionCode, Screen.EditSession, Screen.EditName,
@@ -145,12 +147,21 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
         },
     )
 
+    /** Says so, once, when a friend has just accepted. It waits for a calm screen. */
+    fun announce() {
+        if (friends.news && !session.running && (screen == Screen.Home || screen == Screen.Friends)) {
+            friends.news = false
+            screen = Screen.Accepted
+        }
+    }
+
     fun refresh() {
         // Starts anything due and keeps the next alarm set.
         Scheduler.sync(context)
         session = store.session()
         permissions = Permissions.read(context)
         version++
+        announce()
     }
 
     /** Runs a server call off the main thread, then reads everything again. */
@@ -191,6 +202,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
             waiting = friends.pending != null
         }
     }
+    LaunchedEffect(screen) { announce() }
     LaunchedEffect(passRequested) {
         if (passRequested) {
             screen = Screen.Pass
@@ -204,6 +216,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     val profile = remember(version) { store.profile }
     val today = remember(version) { store.day() }
     val holder = remember(version) { friends.holder }
+    val lost = remember(version) { friends.lost }
     val leaving = holder?.removalAt?.let {
         stringResource(R.string.leaves_at, DateUtils.formatDateTime(context, it * 1000, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_TIME))
     }
@@ -236,12 +249,18 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     val homeApps = picked?.apps ?: allowed
     val homeNotify = picked?.notifyApps ?: allowedNotify
     fun lock() {
+        // Nobody is locked with no one to let them out.
+        if (friends.holder == null) {
+            screen = Screen.Home
+            refresh()
+            return
+        }
         store.startSession(homeName, homeApps, homeMinutes * 60_000L, notify = homeNotify)
         screen = Screen.Home
         refresh()
     }
     val next = remember(version) { Schedule.next(plans, LocalDateTime.now()) }
-    val nextText = next?.let {
+    val nextText = next?.takeIf { holder != null }?.let {
         stringResource(
             R.string.next_session,
             it.plan.name,
@@ -266,6 +285,13 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     fun back() {
         // With nothing saved there is no list to go back to.
         screen = if (screen == Screen.EditSession && plans.isEmpty()) Screen.Home else parentOf(screen)
+    }
+    /**
+     * For a screen with nothing left to show. The one animating away is still drawn, and
+     * must not override where the app is already going.
+     */
+    fun leaveFor(destination: Screen, from: Screen?) {
+        if (screen == from) screen = destination
     }
     // Predictive back: while the edge swipe is held, the screen shrinks and rounds off like the
     // system's own; letting go commits, and a swipe back to the edge cancels.
@@ -386,6 +412,8 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     apps = chosen(homeApps),
                     onApps = { if (picked != null) edit(picked) else screen = Screen.Apps },
                     holder = holder?.name,
+                    lost = lost,
+                    paused = plans.filter { it.timing is Timing.Range }.map { it.name },
                     onKeyHolder = { screen = if (friends.claimed == null) Screen.ClaimName else Screen.Friends },
                     ready = permissions.canLock,
                     onPermissions = { screen = Screen.Permissions },
@@ -396,7 +424,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                 )
                 Screen.Sessions -> SessionsScreen(
                     plans = plans,
-                    nextId = next?.plan?.id,
+                    nextId = next?.plan?.id.takeIf { holder != null },
                     onBack = ::back,
                     onOpen = { plan ->
                         // With a key holder, changing a timed session needs their code, so it can't be dodged.
@@ -412,7 +440,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                 Screen.SessionCode -> {
                     val plan = plans.firstOrNull { it.id == gated }
                     if (holder == null || plan == null) {
-                        LaunchedEffect(Unit) { screen = Screen.Sessions }
+                        LaunchedEffect(Unit) { leaveFor(Screen.Sessions, target) }
                     } else {
                         CodeScreen(
                             title = stringResource(R.string.edit_session),
@@ -437,7 +465,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                 Screen.EditSession, Screen.SessionApps -> {
                     val editing = draft?.let(Plans::decode)
                     if (editing == null) {
-                        LaunchedEffect(Unit) { screen = Screen.Sessions }
+                        LaunchedEffect(Unit) { leaveFor(Screen.Sessions, target) }
                     } else if (target == Screen.SessionApps) {
                         PickerScreen(
                             title = stringResource(R.string.stays_open),
@@ -456,6 +484,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                             draft = editing,
                             others = plans.filter { it.id != editing.id },
                             isNew = plans.none { it.id == editing.id },
+                            hasHolder = holder != null,
                             appNames = names(editing.apps),
                             onChange = { draft = Plans.encode(it) },
                             onApps = { screen = Screen.SessionApps },
@@ -511,6 +540,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                         }
                     },
                     onOffline = { screen = Screen.OfflineGuide },
+                    // With no holder nothing can be locked, so there is no one to ask.
                     onEmergency = { screen = if (holder == null) Screen.Emergency else Screen.EmergencyCode },
                     onFriends = { screen = if (friends.claimed == null) Screen.ClaimName else Screen.Friends },
                     onGoal = { screen = Screen.Goal },
@@ -570,24 +600,65 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                         }
                     },
                 )
-                Screen.Friends -> KeyHolderScreen(
-                    holder = holder?.name,
-                    leaving = leaving,
-                    busy = busy,
-                    error = error,
-                    onBack = ::back,
-                    onShare = {
-                        var link = ""
-                        online({ link = friends.inviteLink() }) {
-                            context.share(context.getString(R.string.invite_text, link))
+                Screen.Friends -> if (holder != null) {
+                    KeyHolderScreen(
+                        holder = holder.name,
+                        leaving = leaving,
+                        running = session.running,
+                        onBack = ::back,
+                        onChange = { screen = Screen.RemoveHolder },
+                    )
+                } else {
+                    var link by remember { mutableStateOf(friends.savedInvite) }
+                    var attempt by remember { mutableIntStateOf(0) }
+                    LaunchedEffect(attempt) {
+                        if (link == null) {
+                            error = null
+                            withContext(Dispatchers.IO) { runCatching { friends.inviteLink() } }
+                                .onSuccess { link = it }
+                                .onFailure { error = message(it) }
                         }
-                    },
-                    onRemove = { screen = Screen.RemoveHolder },
-                )
+                    }
+                    // Looks for the friend every few seconds, only while this screen is in front.
+                    LifecycleResumeEffect(Unit) {
+                        val job = scope.launch {
+                            while (true) {
+                                delay(4_000)
+                                withContext(Dispatchers.IO) { runCatching { friends.refresh() } }
+                                if (friends.holder != null) refresh()
+                            }
+                        }
+                        onPauseOrDispose { job.cancel() }
+                    }
+                    ChooseHolderScreen(
+                        link = link,
+                        error = error,
+                        onBack = ::back,
+                        onShare = { link?.let { context.share(context.getString(R.string.invite_text, it)) } },
+                        onCopy = { link?.let { context.copyText(it) } },
+                        onRetry = { attempt++ },
+                    )
+                }
+                Screen.Accepted -> if (holder == null) {
+                    LaunchedEffect(Unit) { leaveFor(Screen.Home, target) }
+                } else {
+                    AcceptedScreen(
+                        holder = holder.name,
+                        onStart = {
+                            screen = Screen.Home
+                            when {
+                                !permissions.canLock -> screen = Screen.Permissions
+                                store.offlineGuideSeen -> lock()
+                                else -> screen = Screen.Offline
+                            }
+                        },
+                        onHome = { screen = Screen.Home },
+                    )
+                }
                 Screen.Ask, Screen.AskApps -> {
                     val current = ask
                     if (current == null || holder == null) {
-                        LaunchedEffect(Unit) { screen = Screen.Home }
+                        LaunchedEffect(Unit) { leaveFor(Screen.Home, target) }
                     } else if (target == Screen.AskApps) {
                         PickerScreen(
                             title = stringResource(R.string.choose_apps),
@@ -638,7 +709,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                 }
                 Screen.UnlockCode, Screen.EmergencyCode, Screen.RemoveHolder -> {
                     if (holder == null) {
-                        LaunchedEffect(Unit) { screen = Screen.Home }
+                        LaunchedEffect(Unit) { leaveFor(Screen.Home, target) }
                     } else {
                         fun refused() {
                             val wait = store.codeWait
@@ -677,19 +748,20 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                                 onBack = ::back,
                             )
                             else -> CodeScreen(
-                                title = stringResource(R.string.remove_holder),
+                                title = stringResource(R.string.change_holder),
                                 holder = holder.name,
                                 help = stringResource(R.string.remove_explain),
                                 action = stringResource(R.string.remove_now),
                                 error = error,
                                 busy = busy,
-                                onSubmit = { code -> online({ friends.remove(code) }) { screen = Screen.Settings } },
+                                // On to choosing the next one.
+                                onSubmit = { code -> online({ friends.remove(code) }) { screen = Screen.Friends } },
                                 onBack = ::back,
                                 other = stringResource(if (holder.removalAt == null) R.string.remove_later else R.string.keep_holder),
                                 onOther = {
                                     online({
                                         if (holder.removalAt == null) friends.requestRemoval() else friends.cancelRemoval()
-                                    }) { screen = Screen.Settings }
+                                    }) { screen = Screen.Friends }
                                 },
                             )
                         }

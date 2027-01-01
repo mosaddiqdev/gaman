@@ -87,9 +87,19 @@ class ScreensTest {
     private val start = java.time.LocalDate.of(2026, 12, 25).atTime(19, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
     private val session = SessionState("Physics revision", setOf("pw", "yt music", "notion"), start + 7_200_000, 1_928_000, 7_200_000, null, 0, null)
 
-    private fun home(ready: Boolean = true, progress: Progress = this.progress, holder: String? = "rahim") = shot(if (ready) "04-home" else "04b-home-first-day") {
-        HomeScreen(listOf(maths), 0, {}, {}, 45, {}, "5:58 PM", "Next: Physics revision, today 7:00 PM", stays, {}, holder, {}, ready, {}, profile, progress, {}, {})
+    private fun home(
+        name: String,
+        ready: Boolean = true,
+        progress: Progress = this.progress,
+        holder: String? = "rahim",
+        lost: String? = null,
+        paused: List<String> = emptyList(),
+    ) = shot(name) {
+        val next = if (holder == null) null else "Next: Physics revision, today 7:00 PM"
+        HomeScreen(listOf(maths), 0, {}, {}, 45, {}, "5:58 PM", next, stays, {}, holder, lost, paused, {}, ready, {}, profile, progress, {}, {})
     }
+
+    private val firstDay = Progress(0, List(7) { 0L }, 0, null)
 
     @Test fun s01Welcome() = shot("01-welcome") { WelcomeScreen({}) }
     @Test fun s01bWelcome() = shot("01b-welcome") { WelcomeScreen({}, 1) }
@@ -99,11 +109,13 @@ class ScreensTest {
     @Test fun s03Permissions() = shot("03-permissions") { PermissionsPreview(true, true, true, false, false) }
     @Test fun s03bGreyed() = sheet("03b-greyed") { GreyedSheetContent {} }
 
-    @Test fun s04Home() = home()
-    @Test fun s04bFirstDay() = home(ready = false, progress = Progress(0, List(7) { 0L }, 0, null), holder = null)
+    @Test fun s04Home() = home("04-home")
+    @Test fun s04bFirstDay() = home("04b-home-first-day", ready = false, progress = firstDay, holder = null)
+    @Test fun h1HomeNoHolder() = home("h1-home-no-holder", progress = firstDay, holder = null)
+    @Test fun h4HolderLeft() = home("h4-holder-left", holder = null, lost = "rahim", paused = listOf("Physics revision", "Morning reading"))
     @Test fun s04cSessions() = shot("04c-sessions") { SessionsScreen(listOf(morning, evening, maths), "a", {}, {}, {}) }
-    @Test fun s05Edit() = shot("05-edit") { EditSessionScreen(evening, emptyList(), false, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
-    @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
+    @Test fun s05Edit() = shot("05-edit") { EditSessionScreen(evening, emptyList(), false, true, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
+    @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, true, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
     @Test fun s05cTime() = sheet("05c-time") { TimeSheetContent("Start time", 19 * 60, {}, {}) }
 
     @Test fun s04dSessionsEmpty() = shot("04d-sessions-empty") { SessionsScreen(emptyList(), null, {}, {}, {}) }
@@ -139,14 +151,19 @@ class ScreensTest {
     @Config(qualifiers = "w300dp-h640dp-xhdpi")
     @Test fun s02cNarrow() = shot("02c-recovery-narrow") { RecoveryScreen("K7MQ-4WXP-9DFH-2TNR", {}, {}, {}) }
     @Test fun s02dRecover() = shot("02d-recover") { RecoverScreen("mosaddiq", false, null, {}, {}) }
-    @Test fun s11Share() = shot("11-share") { KeyHolderScreen(null, null, false, null, {}, {}, {}) }
-    @Test fun s11bHolder() = shot("11b-holder") { KeyHolderScreen("rahim", null, false, null, {}, {}, {}) }
+    private val invite = "https://mosaddiqdev.github.io/gaman/#invite=k3f9a2c47d1e"
+
+    @Test fun h2Choose() = shot("h2-choose-holder") { ChooseHolderScreen(invite, null, {}, {}, {}, {}) }
+    @Test fun h2bOffline() = shot("h2b-choose-holder-offline") { ChooseHolderScreen(null, "You’re offline. Check your connection, then try again.", {}, {}, {}, {}) }
+    @Test fun h3Accepted() = shot("h3-accepted") { AcceptedScreen("rahim", {}, {}) }
+    @Test fun h6Holder() = shot("h6-holder") { KeyHolderScreen("rahim", null, false, {}, {}) }
+    @Test fun h7HolderLocked() = shot("h7-holder-locked") { KeyHolderScreen("rahim", null, true, {}, {}) }
     @Test fun s16Ask() = shot("16-ask") {
         AskScreen("rahim", AskDraft.start("instagram").copy(preset = 30, reason = "Sir posted today’s lecture there."), "instagram" to "Instagram", "", false, null, {}, {}, {}, {}, {})
     }
     @Test fun s17Code() = shot("17-code") { CodeScreen("Unlock", "rahim", "They can read it to you in person or on a call.", "Unlock", null, false, {}, {}) }
     @Test fun s17bWrong() = shot("17b-wrong-code") { CodeScreen("Unlock", "rahim", "They can read it to you in person or on a call.", "Unlock", "That code isn’t right.", false, {}, {}) }
-    @Test fun s17cRemove() = shot("17c-remove") { CodeScreen("Remove key holder", "rahim", "With their code it happens now. Without it, in 24 hours.", "Remove now", null, false, {}, {}, "Remove in 24 hours") }
+    @Test fun s17cRemove() = shot("17c-remove") { CodeScreen("Change key holder", "rahim", "Your current holder goes first. With their code it happens now. Without it, in 24 hours.", "Remove now", null, false, {}, {}, "Remove in 24 hours") }
 
     @Test fun s18Pass() = shot("18-pass") { PassScreen(open, 1, "rahim", { _, _ -> }, {}) }
     @Test fun s19Settings() = shot("19-settings") { SettingsScreen("mosaddiq", "rahim", null, false, 2, "WhatsApp, Maps", "JEE", {}, {}, {}, {}, {}, {}, {}, {}, {}) }

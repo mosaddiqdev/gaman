@@ -86,6 +86,11 @@ class Store(private val context: Context) {
         get() = prefs.getString("skipped", null)
         set(value) = prefs.edit().putString("skipped", value).apply()
 
+    /** A scheduled session that did not start for want of a key holder. */
+    var missed: String?
+        get() = prefs.getString("missed", null)
+        set(value) = prefs.edit().putString("missed", value).apply()
+
     val lastSummary: Summary?
         get() = prefs.getString("last_name", null)?.let {
             Summary(

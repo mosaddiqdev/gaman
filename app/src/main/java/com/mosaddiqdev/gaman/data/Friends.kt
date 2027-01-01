@@ -40,6 +40,16 @@ class Friends(private val context: Context) {
             prefs.edit().putString("holder", json?.toString()).apply()
         }
 
+    /** The name of a holder who stopped on their own, until there is a new one. */
+    var lost: String?
+        get() = prefs.getString("lost", null)
+        private set(value) = prefs.edit().putString("lost", value).apply()
+
+    /** Set when a friend has just accepted, until the app has said so. */
+    var news: Boolean
+        get() = prefs.getBoolean("news", false)
+        set(value) = prefs.edit().putBoolean("news", value).apply()
+
     /** The name claimed on the server, if any. */
     var claimed: String?
         get() = prefs.getString("claimed", null)
@@ -93,12 +103,39 @@ class Friends(private val context: Context) {
     fun refresh() {
         if (claimed == null) return
         val json = (backend.call("friends") as JSONObject).optJSONObject("holder")
-        holder = json?.let {
-            Holder(it.getString("name"), it.getString("secret"), it.optLong("removal_at").takeIf { at -> at > 0 })
+        heard(
+            json?.let {
+                Holder(it.getString("name"), it.getString("secret"), it.optLong("removal_at").takeIf { at -> at > 0 })
+            },
+        )
+    }
+
+    /** Takes in the server's answer, and notes a friend arriving or leaving. */
+    internal fun heard(now: Holder?): Unit = synchronized(lock) {
+        val before = holder
+        holder = now
+        if (now == null) {
+            // A removal the student asked for is no news to them.
+            if (before != null && before.removalAt == null) lost = before.name
+        } else {
+            lost = null
+            if (before == null && prefs.contains("invite")) news = true
+            prefs.edit().remove("invite").apply()
         }
     }
 
-    fun inviteLink(): String = "$SITE#invite=${backend.call("create_invite") as String}"
+    /** The link still out, if there is a recent one. */
+    val savedInvite: String?
+        get() = prefs.getString("invite", null)
+            ?.takeIf { System.currentTimeMillis() - prefs.getLong("invite_at", 0) in 0 until INVITE_KEPT }
+
+    /**
+     * The link to send a friend. The same one is given again for a while, so opening the screen
+     * twice does not leave the first friend with a different link from the second.
+     */
+    fun inviteLink(): String = savedInvite ?: "$SITE#invite=${backend.call("create_invite") as String}".also {
+        prefs.edit().putString("invite", it).putLong("invite_at", System.currentTimeMillis()).apply()
+    }
 
     fun send(apps: Set<String>, names: List<String>, everything: Boolean, minutes: Int, from: Int?, reason: String) {
         val args = JSONObject()
@@ -171,11 +208,15 @@ class Friends(private val context: Context) {
 
     fun remove(code: String) {
         backend.call("remove_holder", JSONObject().put("code", code))
+        // Forgotten first, so their going is not reported back as news.
+        holder = null
+        lost = null
         refresh()
     }
 
     companion object {
         const val SITE = "https://mosaddiqdev.github.io/gaman/"
+        private const val INVITE_KEPT = 12 * 60 * 60_000L
         private val lock = Any()
     }
 }

@@ -39,6 +39,7 @@ class LockService : Service() {
     private val network = Executors.newSingleThreadExecutor()
     private var sent: String? = null
     private var lastSync = 0L
+    private var lastAsked = 0L
 
     private val tick = object : Runnable {
         override fun run() {
@@ -103,7 +104,11 @@ class LockService : Service() {
         if (now - lastSync < 10_000 || friends.holder == null) return
         lastSync = now
         val status = status(session)
+        // Less often, in case the holder has stopped: then the way out is the short wait instead.
+        val askWho = now - lastAsked >= 60_000
+        if (askWho) lastAsked = now
         network.execute {
+            if (askWho) runCatching { friends.refresh() }
             runCatching { friends.poll(store) }
             val text = status.toString()
             if (text != sent) runCatching { friends.putStatus(status) }.onSuccess { sent = text }

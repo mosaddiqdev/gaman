@@ -29,7 +29,7 @@ data class Progress(val studiedToday: Long, val week: List<Long>, val daysWithou
     val any get() = week.any { it > 0 }
 }
 
-/** Screens 4 and 4b. */
+/** Screens 4, 4b, H1 and H4. [paused] is the scheduled sessions, which wait while no one holds the key. */
 @Composable
 fun HomeScreen(
     lengthPlans: List<Plan>,
@@ -43,6 +43,8 @@ fun HomeScreen(
     apps: List<AppInfo>,
     onApps: () -> Unit,
     holder: String?,
+    lost: String?,
+    paused: List<String>,
     onKeyHolder: () -> Unit,
     ready: Boolean,
     onPermissions: () -> Unit,
@@ -58,13 +60,25 @@ fun HomeScreen(
             }
         },
         footer = {
-            if (ready) {
-                KeyButton(stringResource(R.string.lock_for, minutes), onLock, icon = Ph.LockSimpleFill)
-            } else {
-                KeyButton(stringResource(R.string.set_up), onPermissions)
+            if (holder == null) KeyButton(stringResource(R.string.choose_holder), onKeyHolder, look = KeyLook.Dim)
+            when {
+                !ready -> KeyButton(stringResource(R.string.set_up), onPermissions)
+                holder == null -> KeyButton(stringResource(R.string.add_holder_first), onLock, enabled = false, icon = Ph.LockSimple)
+                else -> KeyButton(stringResource(R.string.lock_for, minutes), onLock, icon = Ph.LockSimpleFill)
             }
         },
     ) {
+        // Someone who had a holder needs to hear they are gone before anything else.
+        if (holder == null && lost != null) {
+            HolderNeeded(
+                stringResource(R.string.holder_lost, lost),
+                stringResource(R.string.holder_lost_help),
+                stringResource(R.string.action),
+                Ph.WarningCircle,
+                onKeyHolder,
+            )
+            Paused(paused)
+        }
         Segmented(
             options = listOf(stringResource(R.string.quick)) + lengthPlans.map { it.name },
             selected = selected,
@@ -92,22 +106,24 @@ fun HomeScreen(
                 Text(stringResource(R.string.ends_at, endsAt), style = StudioType.detail, color = Studio.palette.muted)
             }
         }
+        if (holder == null && lost == null) {
+            HolderNeeded(
+                stringResource(R.string.no_holder),
+                stringResource(R.string.holder_needed_help),
+                stringResource(R.string.needed),
+                Ph.Key,
+                onKeyHolder,
+            )
+            Paused(paused)
+        }
         Tray {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.stays_open), style = StudioType.row, color = Studio.palette.text)
                 AppStrip(apps, onApps)
             }
-            TrayDivider(inset = false)
             if (holder != null) {
+                TrayDivider(inset = false)
                 TrayRow(stringResource(R.string.holder_row, holder), icon = Ph.Key, onClick = onKeyHolder, trailing = { Chevron() })
-            } else {
-                TrayRow(
-                    stringResource(R.string.no_holder),
-                    detail = stringResource(R.string.no_holder_help),
-                    icon = Ph.Key,
-                    onClick = onKeyHolder,
-                    trailing = { Pill(stringResource(R.string.share)) },
-                )
             }
         }
         if (!ready) {
@@ -152,4 +168,23 @@ fun HomeScreen(
             }
         }
     }
+}
+
+/** The amber row that says the lock is waiting for a key holder. */
+@Composable
+private fun HolderNeeded(title: String, help: String, badge: String, icon: Ph, onClick: () -> Unit) {
+    Tray {
+        TrayRow(title, detail = help, icon = icon, tone = Tone.Wait, onClick = onClick, trailing = { Pill(badge, tone = Tone.Wait) })
+    }
+}
+
+@Composable
+private fun Paused(names: List<String>) {
+    if (names.isEmpty()) return
+    val detail = if (names.size == 1) {
+        stringResource(R.string.paused_one, names.first())
+    } else {
+        pluralStringResource(R.plurals.paused_more, names.size - 1, names.first(), names.size - 1)
+    }
+    Tray { TrayRow(stringResource(R.string.paused_title), detail = detail, icon = Ph.Clock) }
 }
