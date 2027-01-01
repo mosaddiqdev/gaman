@@ -28,8 +28,10 @@ class Friends(private val context: Context) {
 
     var holder: Holder?
         get() = prefs.getString("holder", null)?.let {
-            val json = JSONObject(it)
-            Holder(json.getString("name"), json.getString("secret"), json.optLong("removal_at").takeIf { at -> at > 0 })
+            runCatching {
+                val json = JSONObject(it)
+                Holder(json.getString("name"), json.getString("secret"), json.optLong("removal_at").takeIf { at -> at > 0 })
+            }.getOrNull()
         }
         private set(value) {
             val json = value?.let {
@@ -63,10 +65,13 @@ class Friends(private val context: Context) {
     }
 
     fun claim(name: String) {
-        val code = recovery ?: newRecovery()
+        // Kept before the call: if the answer gets lost, the retry sends the same code.
+        val code = recovery ?: prefs.getString("recovery_draft", null)
+            ?: newRecovery().also { prefs.edit().putString("recovery_draft", it).commit() }
         backend.call("claim_username", JSONObject().put("name", name).put("recovery", code))
         recovery = code
         claimed = name
+        prefs.edit().remove("recovery_draft").apply()
     }
 
     /** Makes a code for a name claimed before codes existed. */
@@ -109,15 +114,17 @@ class Friends(private val context: Context) {
 
     var pending: Ask?
         get() = prefs.getString("pending", null)?.let {
-            val json = JSONObject(it)
-            val apps = json.getJSONArray("apps")
-            Ask(
-                id = json.getString("id"),
-                apps = List(apps.length()) { index -> apps.getString(index) }.toSet(),
-                everything = json.getBoolean("everything"),
-                minutes = json.getInt("minutes"),
-                from = if (json.has("from")) json.getInt("from") else null,
-            )
+            runCatching {
+                val json = JSONObject(it)
+                val apps = json.getJSONArray("apps")
+                Ask(
+                    id = json.getString("id"),
+                    apps = List(apps.length()) { index -> apps.getString(index) }.toSet(),
+                    everything = json.getBoolean("everything"),
+                    minutes = json.getInt("minutes"),
+                    from = if (json.has("from")) json.getInt("from") else null,
+                )
+            }.getOrNull()
         }
         set(value) {
             val json = value?.let {

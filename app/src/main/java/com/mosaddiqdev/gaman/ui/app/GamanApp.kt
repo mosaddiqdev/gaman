@@ -501,8 +501,11 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     onPermissions = { screen = Screen.Permissions },
                     onUninstallBlock = {
                         if (permissions.uninstallBlocked) {
-                            AdminReceiver.turnOff(context)
-                            refresh()
+                            // Not while locked, or the app could be removed to get out.
+                            if (!store.session().running) {
+                                AdminReceiver.turnOff(context)
+                                refresh()
+                            }
                         } else {
                             context.openSettings(AdminReceiver.request(context))
                         }

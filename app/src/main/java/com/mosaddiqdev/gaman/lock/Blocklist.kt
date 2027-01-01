@@ -2,6 +2,7 @@ package com.mosaddiqdev.gaman.lock
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.provider.AlarmClock
 import android.provider.Settings
@@ -18,12 +19,16 @@ class Blocklist(private val context: Context) {
     private val alwaysLocked = settingsPackages(context)
     private val urgent = buildSet {
         context.getSystemService(TelecomManager::class.java).defaultDialerPackage?.let { add(it) }
+        // Other dialers that came with the phone. Not any installed app that can show a number pad.
+        addAll(handlers(Intent(Intent.ACTION_DIAL)).filter(::isSystem))
         addAll(handlers(Intent(AlarmClock.ACTION_SHOW_ALARMS)))
+        // Calculators rarely mark this as a default activity, so ask for all of them.
+        addAll(handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR), flags = 0))
     }
     private val alwaysOpen = urgent + context.packageName +
         handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
 
-    /** Phone and clock. The lock screen gets out of their way. */
+    /** Phone, clock and calculator. The lock screen gets out of their way. */
     fun isUrgent(packageName: String) = packageName in urgent
 
     fun blocks(packageName: String, session: SessionState) =
@@ -44,17 +49,25 @@ class Blocklist(private val context: Context) {
             packageName !in session.notify &&
             packageManager.getLaunchIntentForPackage(packageName) != null
 
-    fun label(packageName: String): String =
+    /** The app's name, or its package if it has just been removed. */
+    fun label(packageName: String): String = runCatching {
         packageManager.getApplicationInfo(packageName, 0).loadLabel(packageManager).toString()
+    }.getOrDefault(packageName)
 
-    private fun handlers(intent: Intent) =
-        packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+    private fun isSystem(packageName: String) = runCatching {
+        packageManager.getApplicationInfo(packageName, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0
+    }.getOrDefault(false)
+
+    private fun handlers(intent: Intent, flags: Int = PackageManager.MATCH_DEFAULT_ONLY) =
+        packageManager.queryIntentActivities(intent, flags)
             .map { it.activityInfo.packageName }
 
     companion object {
         /** Settings can never be chosen: from there the lock could be switched off. */
-        fun settingsPackages(context: Context): Set<String> = setOfNotNull(
-            Intent(Settings.ACTION_SETTINGS).resolveActivity(context.packageManager)?.packageName,
-        )
+        fun settingsPackages(context: Context): Set<String> =
+            context.packageManager
+                .queryIntentActivities(Intent(Settings.ACTION_SETTINGS), PackageManager.MATCH_DEFAULT_ONLY)
+                .map { it.activityInfo.packageName }
+                .toSet() - context.packageName
     }
 }

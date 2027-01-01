@@ -116,8 +116,13 @@ class Store(private val context: Context) {
 
     fun today() = LocalDate.now().toEpochDay()
 
+    // The screen, the lock service and the scheduler all change the session, sometimes at once.
+
     /** [occurrence] identifies a scheduled run; it is null for one started by hand. */
-    fun startSession(name: String, apps: Set<String>, length: Long, occurrence: String? = null, notify: Set<String> = apps) {
+    fun startSession(name: String, apps: Set<String>, length: Long, occurrence: String? = null, notify: Set<String> = apps) =
+        synchronized(LOCK) { begin(name, apps, length, occurrence, notify) }
+
+    private fun begin(name: String, apps: Set<String>, length: Long, occurrence: String?, notify: Set<String>) {
         clearSession()
         val now = now()
         prefs.edit()
@@ -132,7 +137,9 @@ class Store(private val context: Context) {
     }
 
     /** Reads the running session, and records it in today's total once it is over. */
-    fun session(): SessionState {
+    fun session(): SessionState = synchronized(LOCK) { read() }
+
+    private fun read(): SessionState {
         val length = prefs.getLong("length", 0)
         val remaining = if (length > 0) until("end") else 0
         if (length > 0 && remaining == 0L) {
@@ -169,7 +176,9 @@ class Store(private val context: Context) {
     }
 
     /** Opens what the key holder agreed to, for as long as they gave. */
-    fun grant(ask: Ask, minutes: Int) {
+    fun grant(ask: Ask, minutes: Int) = synchronized(LOCK) { allow(ask, minutes.coerceIn(1, 24 * 60 - 1)) }
+
+    private fun allow(ask: Ask, minutes: Int) {
         if (!session().running) return
         val now = now()
         var delay = 0L
@@ -199,31 +208,41 @@ class Store(private val context: Context) {
     /** How long before another code may be tried. */
     val codeWait get() = until("code_lock")
 
-    /** Returns whether the code was right. Too many wrong ones mean a wait. */
-    fun tryCode(secret: String, entered: String): Boolean {
+    /** Returns whether the code was right. Each code works once, and too many wrong ones mean a wait. */
+    fun tryCode(secret: String, entered: String): Boolean = synchronized(LOCK) { verify(secret, entered) }
+
+    private fun verify(secret: String, entered: String): Boolean {
         if (codeWait > 0) return false
-        if (Code.matches(secret, entered, System.currentTimeMillis())) {
-            prefs.edit().remove("code_wrong").apply()
+        val step = Code.matchedStep(secret, entered, System.currentTimeMillis())
+        // Turning the clock back must not bring a used code back to life.
+        val holder = secret.hashCode()
+        val used = if (prefs.getInt("code_holder", 0) == holder) prefs.getLong("code_step", -1) else -1
+        if (step != null && step > used) {
+            prefs.edit().remove("code_wrong").putLong("code_step", step).putInt("code_holder", holder).apply()
             return true
         }
-        val wrong = prefs.getInt("code_wrong", 0) + 1
+        // Old mistakes stop counting after as long as a lockout would have lasted.
+        val before = if (until("code_decay") > 0) prefs.getInt("code_wrong", 0) else 0
+        val wrong = before + 1
         val editor = prefs.edit()
         if (wrong >= Rules.CODE_TRIES) {
             editor.remove("code_wrong").putMoment("code_lock", now() + Rules.CODE_LOCKOUT)
         } else {
-            editor.putInt("code_wrong", wrong)
+            editor.putInt("code_wrong", wrong).putMoment("code_decay", now() + Rules.CODE_LOCKOUT)
         }
         editor.apply()
         return false
     }
 
     /** The key holder's code ends the session outright. */
-    fun unlockByCode() {
+    fun unlockByCode() = synchronized(LOCK) {
         val session = session()
         if (session.running) stopNow(session)
     }
 
-    fun usePass(app: String, reason: String = "") {
+    fun usePass(app: String, reason: String = "") = synchronized(LOCK) { spend(app, reason) }
+
+    private fun spend(app: String, reason: String) {
         if (Rules.passesLeft(day()) == 0 || !session().running) return
         prefs.edit()
             .putMoment("pass", now() + Rules.PASS_LENGTH)
@@ -238,7 +257,9 @@ class Store(private val context: Context) {
 
     fun cancelEndEarly() = prefs.edit().remove("early_elapsed").remove("early_clock").remove("early_boot").apply()
 
-    fun endEarly() {
+    fun endEarly() = synchronized(LOCK) { stopIfAllowed() }
+
+    private fun stopIfAllowed() {
         val session = session()
         if (session.running && session.endEarlyWait == 0L) stopNow(session)
     }
@@ -249,6 +270,8 @@ class Store(private val context: Context) {
     }
 
     private fun finish(studied: Long, endedAt: Long, day: Long = today()) {
+        // Already recorded, so the time is not counted twice.
+        if (prefs.getLong("length", 0) <= 0) return
         prefs.edit()
             .putLong("studied:$day", day(day).studied + studied)
             .putString("last_name", prefs.getString("name", "").orEmpty())
@@ -292,5 +315,10 @@ class Store(private val context: Context) {
             prefs.getLong("${name}_clock", 0) - now.clock
         }
         return left.coerceAtLeast(0)
+    }
+
+    private companion object {
+        // One for every Store, since they all write the same file.
+        val LOCK = Any()
     }
 }

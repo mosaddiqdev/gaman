@@ -86,4 +86,14 @@ class RulesTest {
         assertNull(Rules.daysUntil(19, 20))
         assertNull(Rules.daysUntil(null, 20))
     }
+
+    @Test
+    fun aPassCannotOpenAnAlwaysLockedApp() {
+        assertTrue(blocked("settings", pass = "settings"))
+    }
+
+    @Test
+    fun countdownsNeverGoBelowZero() {
+        assertEquals("0:00", Rules.clock(-5_000))
+    }
 }

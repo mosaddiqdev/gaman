@@ -2,6 +2,7 @@ package com.mosaddiqdev.gaman.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,5 +20,12 @@ class CodeTest {
         assertTrue(Code.matches(secret, Code.at(secret, 5), now))
         assertTrue(Code.matches(secret, Code.at(secret, 4), now))
         assertFalse(Code.matches(secret, Code.at(secret, 3), now))
+    }
+
+    @Test fun saysWhichStepACodeBelongsTo() {
+        val now = 5 * Code.STEP + 1
+        assertEquals(5L, Code.matchedStep(secret, Code.at(secret, 5), now))
+        assertEquals(4L, Code.matchedStep(secret, Code.at(secret, 4), now))
+        assertNull(Code.matchedStep(secret, Code.at(secret, 3), now))
     }
 }

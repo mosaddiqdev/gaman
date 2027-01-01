@@ -22,8 +22,12 @@ object Code {
     }
 
     /** The one before still counts, so a code read out slowly is not refused. */
-    fun matches(secretHex: String, entered: String, clock: Long): Boolean {
+    fun matches(secretHex: String, entered: String, clock: Long): Boolean =
+        matchedStep(secretHex, entered, clock) != null
+
+    /** Which ten minute step the code belongs to, so the same code can be refused a second time. */
+    fun matchedStep(secretHex: String, entered: String, clock: Long): Long? {
         val step = clock / STEP
-        return entered == at(secretHex, step) || entered == at(secretHex, step - 1)
+        return listOf(step, step - 1).firstOrNull { entered == at(secretHex, it) }
     }
 }

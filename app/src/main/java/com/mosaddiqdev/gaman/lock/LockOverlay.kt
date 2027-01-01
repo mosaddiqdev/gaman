@@ -120,12 +120,13 @@ class LockOverlay(private val context: Context) {
             visibility = if (motivation.isEmpty()) View.GONE else View.VISIBLE
         }
         val back = key(context.getString(R.string.back_to_studying), dim = false) {
-            hide()
+            // Opened while the cover is still up, which Android needs to allow it.
             onDismiss()
+            hide()
         }
         val pass = key(context.resources.getQuantityString(R.plurals.pass_button, passesLeft, passesLeft), dim = true) {
-            hide()
             onPass()
+            hide()
         }
         pass.visibility = if (passesLeft > 0) View.VISIBLE else View.GONE
 
@@ -172,10 +173,15 @@ class LockOverlay(private val context: Context) {
     }
 
     fun hide() {
-        view?.let { windowManager.removeView(it) }
-        view = null
-        countdown = null
-        ruler = null
+        try {
+            view?.let { windowManager.removeView(it) }
+        } catch (e: IllegalArgumentException) {
+            // The system had already taken it off.
+        } finally {
+            view = null
+            countdown = null
+            ruler = null
+        }
     }
 
     private fun space() = View(context)

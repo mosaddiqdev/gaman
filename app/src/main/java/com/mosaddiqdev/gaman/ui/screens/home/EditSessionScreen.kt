@@ -56,7 +56,7 @@ fun EditSessionScreen(
     }
     val problem = when {
         range == null -> null
-        range.length == 0 -> stringResource(R.string.same_time)
+        range.from == range.to -> stringResource(R.string.same_time)
         range.date == null && range.days.isEmpty() -> stringResource(R.string.pick_a_day)
         clash != null -> stringResource(R.string.overlaps, clash.name)
         else -> null

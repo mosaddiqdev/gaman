@@ -67,4 +67,9 @@ class ScheduleTest {
     @Test fun findsOverlapFromSundayNightIntoMonday() {
         assertTrue(Schedule.overlaps(range(23, 2, 7), range(1, 3, 1)))
     }
+
+    @Test fun theSameStartAndEndMeansRoundTheClock() {
+        assertEquals(24 * 60, Timing.Range(600, 600).length)
+        assertEquals(60, Timing.Range(23 * 60 + 30, 30).length)
+    }
 }

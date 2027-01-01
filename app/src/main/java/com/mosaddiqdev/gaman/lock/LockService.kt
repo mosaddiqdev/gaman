@@ -14,6 +14,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.mosaddiqdev.gaman.MainActivity
@@ -41,37 +42,52 @@ class LockService : Service() {
 
     private val tick = object : Runnable {
         override fun run() {
-            var session = store.session()
-            if (!session.running) {
-                // Arms the next alarm, and starts a session that follows straight on.
-                overlay.hide()
-                Scheduler.sync(this@LockService)
-                session = store.session()
-                if (!session.running) {
-                    stopSelf()
-                    return
-                }
+            // One failure must not end the ticking, or the phone would quietly stop being locked.
+            val next = try {
+                step()
+            } catch (e: Exception) {
+                Log.w("Gaman", "A lock check failed", e)
+                2_000L
             }
-            val screenOn = getSystemService(PowerManager::class.java).isInteractive
-            if (screenOn) {
-                val onScreen = apps.read()
-                val blocked = onScreen.firstOrNull { blocklist.blocks(it, session) }
-                when {
-                    // Never sit on top of a phone call or a ringing alarm.
-                    inPhoneCall() -> overlay.hide()
-                    blocked != null -> block(blocked)
-                    onScreen.any(blocklist::isUrgent) -> overlay.hide()
-                }
-                overlay.update(session.remaining, session.length)
-            }
-            sync(session)
-            handler.postDelayed(this, if (screenOn) 500L else 2_000L)
+            if (next != null) handler.postDelayed(this, next)
         }
+    }
+
+    /** One check of the screen. Returns how long until the next, or null once the session is over. */
+    private fun step(): Long? {
+        var session = store.session()
+        if (!session.running) {
+            // Arms the next alarm, and starts a session that follows straight on.
+            overlay.hide()
+            Scheduler.sync(this)
+            session = store.session()
+            if (!session.running) {
+                stopSelf()
+                return null
+            }
+        }
+        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        if (screenOn) {
+            val onScreen = apps.read()
+            val blocked = onScreen.firstOrNull { blocklist.blocks(it, session) }
+            when {
+                // Never sit on top of a phone call or a ringing alarm.
+                inPhoneCall() -> overlay.hide()
+                blocked != null -> block(blocked)
+                onScreen.any(blocklist::isUrgent) -> overlay.hide()
+            }
+            overlay.update(session.remaining, session.length)
+        } else {
+            apps.reset()
+        }
+        sync(session)
+        return if (screenOn) 500L else 2_000L
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         ServiceCompat.startForeground(this, 1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         blocklist = Blocklist(this)
+        HoldService.ensure(this)
         HoldService.sweepNow()
         handler.removeCallbacks(tick)
         handler.post(tick)
@@ -100,7 +116,8 @@ class LockService : Service() {
         // To the minute, so it is not sent again on every small drift.
         .put("since", (session.endsAt - session.length) / 60_000 * 60_000)
         .put("ends", (session.endsAt + 30_000) / 60_000 * 60_000)
-        .put("apps", JSONArray(session.apps.mapNotNull { runCatching { blocklist.label(it) }.getOrNull() }.sorted()))
+        // Only apps that are still installed, by name.
+        .put("apps", JSONArray(session.apps.filter { packageManager.getLaunchIntentForPackage(it) != null }.map(blocklist::label).sorted()))
         .put("passesUsed", store.day().passes)
         .put("reasons", JSONArray(store.passReasons))
 
@@ -110,8 +127,13 @@ class LockService : Service() {
     }
 
     private fun block(packageName: String) {
+        // Covered first, so the app cannot be used while the home screen is on its way.
+        runCatching { cover(packageName) }.onFailure { Log.w("Gaman", "Could not show the lock screen", it) }
         // Leaving the app pauses games and videos, which an overlay alone would not.
         goHome()
+    }
+
+    private fun cover(packageName: String) {
         store.lastBlocked = packageName
         if (overlay.isShowing) return
         val passes = if (store.emergencyApps.isEmpty()) 0 else Rules.passesLeft(store.day())
@@ -185,7 +207,8 @@ class LockService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         overlay.hide()
-        if (friends.holder != null) {
+        // The system may only be restarting the service, with the session still on.
+        if (friends.holder != null && !store.session().running) {
             network.execute { runCatching { friends.putStatus(JSONObject().put("locked", false)) } }
         }
         network.shutdown()

@@ -17,7 +17,8 @@ sealed interface Timing {
      * where Monday is 1.
      */
     data class Range(val from: Int, val to: Int, val days: Set<Int> = emptySet(), val date: Long? = null) : Timing {
-        val length get() = (to - from + DAY) % DAY
+        /** In minutes. The same start and end means round the clock, never nothing. */
+        val length get() = (to - from + DAY - 1) % DAY + 1
 
         fun runsOn(day: LocalDate) = if (date != null) day.toEpochDay() == date else day.dayOfWeek.value in days
 

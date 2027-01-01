@@ -13,9 +13,10 @@ object Plans {
 
     fun encodeAll(plans: List<Plan>): String = JSONArray(plans.map(::json)).toString()
 
+    /** A damaged entry is left out, so it cannot take the other sessions or the app with it. */
     fun decodeAll(text: String): List<Plan> {
-        val array = JSONArray(text)
-        return List(array.length()) { plan(array.getJSONObject(it)) }
+        val array = runCatching { JSONArray(text) }.getOrNull() ?: return emptyList()
+        return (0 until array.length()).mapNotNull { runCatching { plan(array.getJSONObject(it)) }.getOrNull() }
     }
 
     private fun json(plan: Plan) = JSONObject()

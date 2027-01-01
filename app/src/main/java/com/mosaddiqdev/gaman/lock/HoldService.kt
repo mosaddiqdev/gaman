@@ -1,6 +1,7 @@
 package com.mosaddiqdev.gaman.lock
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -63,6 +64,13 @@ class HoldService : NotificationListenerService() {
 
         fun isAllowed(context: Context) =
             NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+        /** Android sometimes leaves the listener unbound, after an update say. This asks for it back. */
+        fun ensure(context: Context) {
+            if (isAllowed(context) && instance == null) {
+                requestRebind(ComponentName(context, HoldService::class.java))
+            }
+        }
 
         /** Called when a session starts. */
         fun sweepNow() = instance?.sweep()

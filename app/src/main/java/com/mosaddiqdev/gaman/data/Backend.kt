@@ -8,7 +8,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /** The server said no. [reason] is its short name for why. */
-class Refused(val reason: String) : Exception(reason)
+class Refused(val reason: String, val status: Int = 0) : Exception(reason)
 
 /**
  * The few server calls the app makes. There is no sign up: the phone gets an
@@ -21,14 +21,21 @@ class Backend(context: Context) {
     /** Runs a database function and returns what it gave back. */
     fun call(name: String, args: JSONObject = JSONObject()): Any? {
         val token = token()
-        return post("/rest/v1/rpc/$name", args, token)
+        return try {
+            post("/rest/v1/rpc/$name", args, token)
+        } catch (e: Refused) {
+            // The server can reject a token the phone still thinks is good, after a clock change say.
+            if (e.status != 401) throw e
+            post("/rest/v1/rpc/$name", args, token(rejected = token))
+        }
     }
 
     // One refresh at a time, because each refresh token works only once.
-    private fun token(): String = synchronized(lock) {
+    private fun token(rejected: String? = null): String = synchronized(lock) {
         val access = prefs.getString("access", null)
         val refresh = prefs.getString("refresh", null)
-        if (access != null && System.currentTimeMillis() < prefs.getLong("expires", 0) - 60_000) return access
+        val fits = access != rejected && System.currentTimeMillis() < prefs.getLong("expires", 0) - 60_000
+        if (access != null && fits) return access
         val session = if (refresh == null) {
             post("/auth/v1/signup", JSONObject().put("data", JSONObject()), null)
         } else {
@@ -62,7 +69,10 @@ class Backend(context: Context) {
             if (!ok) {
                 if (connection.responseCode >= 500) throw IOException("Server error ${connection.responseCode}")
                 val error = value as? JSONObject
-                throw Refused(error?.optString("message").orEmpty().ifEmpty { "${connection.responseCode}" })
+                throw Refused(
+                    error?.optString("message").orEmpty().ifEmpty { "${connection.responseCode}" },
+                    connection.responseCode,
+                )
             }
             return value.takeUnless { it == JSONObject.NULL }
         } finally {

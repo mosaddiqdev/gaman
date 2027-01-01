@@ -29,9 +29,9 @@ object Rules {
         granted: Set<String> = emptySet(),
         grantedAll: Boolean = false,
     ): Boolean = when (app) {
-        passApp -> false
-        // Settings stays shut even when everything else is allowed.
+        // Settings stays shut even when everything else is allowed, and no pass opens it.
         in alwaysLocked -> true
+        passApp -> false
         in granted -> false
         else -> !grantedAll && app !in alwaysOpen && app !in allowed
     }
@@ -53,7 +53,7 @@ object Rules {
 
     /** A countdown like 5:00, 32:08 or 1:32:08, rounded up to the next second. */
     fun clock(millis: Long): String {
-        val seconds = (millis + 999) / 1000
+        val seconds = (millis.coerceAtLeast(0) + 999) / 1000
         val rest = "%02d".format(Locale.ROOT, seconds % 60)
         if (seconds < 3600) return "${seconds / 60}:$rest"
         return "${seconds / 3600}:${"%02d".format(Locale.ROOT, seconds / 60 % 60)}:$rest"
