@@ -91,6 +91,11 @@ class Store(private val context: Context) {
         get() = prefs.getString("missed", null)
         set(value) = prefs.edit().putString("missed", value).apply()
 
+    /** The run already warned about for want of permissions, so it is said only once. */
+    var unready: String?
+        get() = prefs.getString("unready", null)
+        set(value) = prefs.edit().putString("unready", value).apply()
+
     val lastSummary: Summary?
         get() = prefs.getString("last_name", null)?.let {
             Summary(
@@ -226,6 +231,14 @@ class Store(private val context: Context) {
             prefs.edit().remove("code_wrong").putLong("code_step", step).putInt("code_holder", holder).apply()
             return true
         }
+        miss()
+        return false
+    }
+
+    /** Counts a wrong code, including one the server turned down. */
+    fun codeMissed() = synchronized(LOCK) { miss() }
+
+    private fun miss() {
         // Old mistakes stop counting after as long as a lockout would have lasted.
         val before = if (until("code_decay") > 0) prefs.getInt("code_wrong", 0) else 0
         val wrong = before + 1
@@ -236,7 +249,6 @@ class Store(private val context: Context) {
             editor.putInt("code_wrong", wrong).putMoment("code_decay", now() + Rules.CODE_LOCKOUT)
         }
         editor.apply()
-        return false
     }
 
     /** The key holder's code ends the session outright. */
@@ -289,6 +301,7 @@ class Store(private val context: Context) {
     }
 
     private fun clearSession() {
+        Friends.forgetRequest(context)
         val editor = prefs.edit()
         for (key in listOf("length", "pass_app", "name", "session_apps", "session_notify", "started", "occurrence", "session_passes", "reasons", "grant_apps", "grant_all")) {
             editor.remove(key)

@@ -152,8 +152,8 @@ class LockOverlay(private val context: Context) {
             addView(ticks, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(28) })
             addView(space(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(why, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(back, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(24) })
-            addView(pass, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(12) })
+            addView(back, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(24) })
+            addView(pass, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
         }
         // Scrolls when a small phone is sideways or the font is very large.
         val root = ScrollView(context).apply {
@@ -213,6 +213,10 @@ class LockOverlay(private val context: Context) {
             setLayerInset(1, 0, dp(1), 0, 0)
             setLayerInset(2, 0, dp(1), 0, dp(2))
         }
+        // At least 56 dp, and taller when large text needs it.
+        minHeight = dp(56)
+        minimumHeight = dp(56)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
         setOnClickListener { onClick() }
     }
 

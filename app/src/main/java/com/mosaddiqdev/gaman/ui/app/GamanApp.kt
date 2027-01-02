@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mosaddiqdev.gaman.R
+import com.mosaddiqdev.gaman.core.Due
 import com.mosaddiqdev.gaman.core.Plan
 import com.mosaddiqdev.gaman.core.Rules
 import com.mosaddiqdev.gaman.core.Schedule
@@ -168,13 +169,15 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     fun online(work: () -> Unit, then: () -> Unit = {}) {
         busy = true
         error = null
+        val asked = screen
         scope.launch {
             val failure = withContext(Dispatchers.IO) { runCatching(work).exceptionOrNull() }
             busy = false
             failedReason = (failure as? Refused)?.reason
-            if (failure != null) error = message(failure)
+            val still = screen == asked
+            if (failure != null && still) error = message(failure)
             refresh()
-            if (failure == null) then()
+            if (failure == null && still) then()
         }
     }
 
@@ -284,7 +287,13 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
     }
     fun back() {
         // With nothing saved there is no list to go back to.
-        screen = if (screen == Screen.EditSession && plans.isEmpty()) Screen.Home else parentOf(screen)
+        screen = when {
+            screen == Screen.EditSession && plans.isEmpty() -> Screen.Home
+            screen == Screen.Recovery -> afterRecovery
+            // Past onboarding there is no name step to return to.
+            screen == Screen.Recover && store.onboarded -> Screen.Home
+            else -> parentOf(screen)
+        }
     }
     /**
      * For a screen with nothing left to show. The one animating away is still drawn, and
@@ -353,7 +362,10 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     waiting = waiting,
                     declined = friends.declined,
                     onAsk = {
-                        ask = AskDraft.start(store.lastBlocked?.takeUnless { it in session.apps })
+                        // Settings and the like can't be asked for, so they aren't offered first.
+                        ask = AskDraft.start(
+                            store.lastBlocked?.takeIf { last -> last !in session.apps && apps.orEmpty().any { it.packageName == last } },
+                        )
                         friends.declined = false
                         screen = Screen.Ask
                     },
@@ -381,8 +393,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     onBack = ::back,
                     onSkip = { screen = Screen.FirstPermissions },
                     onClaim = { name ->
-                        online({ friends.claim(name) }) {
-                            store.username = name
+                        online({ friends.claim(name); store.username = name }) {
                             afterClaim(Screen.FirstPermissions)
                         }
                     },
@@ -484,7 +495,10 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                             draft = editing,
                             others = plans.filter { it.id != editing.id },
                             isNew = plans.none { it.id == editing.id },
-                            hasHolder = holder != null,
+                            locksNow = { run ->
+                                val left = java.time.Duration.between(LocalDateTime.now(), run.end).toMillis()
+                                Schedule.due(run.key, store.skipped, store.missed, holder != null, left, permissions.canLock) == Due.Lock
+                            },
                             appNames = names(editing.apps),
                             onChange = { draft = Plans.encode(it) },
                             onApps = { screen = Screen.SessionApps },
@@ -494,10 +508,17 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                                 if (saved.timing is Timing.Length) {
                                     selected = saved.id
                                     slid = null
+                                } else if (selected == saved.id) {
+                                    selected = null
+                                    slid = null
                                 }
                                 screen = Screen.Home
                             },
                             onDelete = {
+                                if (selected == editing.id) {
+                                    selected = null
+                                    slid = null
+                                }
                                 savePlans(plans.filter { it.id != editing.id })
                                 screen = Screen.Sessions
                             },
@@ -560,8 +581,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     onOwn = if (failedReason == "name_taken") { name -> ownedName = name; screen = Screen.Recover } else null,
                     onBack = ::back,
                     onClaim = { name ->
-                        online({ friends.claim(name) }) {
-                            store.username = name
+                        online({ friends.claim(name); store.username = name }) {
                             afterClaim(Screen.Settings)
                         }
                     },
@@ -573,8 +593,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     onOwn = if (failedReason == "name_taken") { name -> ownedName = name; screen = Screen.Recover } else null,
                     onBack = ::back,
                     onClaim = { name ->
-                        online({ friends.claim(name); friends.refresh() }) {
-                            store.username = name
+                        online({ friends.claim(name); store.username = name; friends.refresh() }) {
                             afterClaim(Screen.Friends)
                         }
                     },
@@ -592,10 +611,9 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     name = ownedName,
                     busy = busy,
                     error = error,
-                    onBack = { screen = Screen.Username },
+                    onBack = ::back,
                     onSubmit = { code ->
-                        online({ friends.recover(ownedName, code) }) {
-                            store.username = ownedName
+                        online({ friends.recover(ownedName, code); store.username = ownedName }) {
                             screen = if (store.onboarded) Screen.Home else Screen.FirstPermissions
                         }
                     },
@@ -755,7 +773,20 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                                 error = error,
                                 busy = busy,
                                 // On to choosing the next one.
-                                onSubmit = { code -> online({ friends.remove(code) }) { screen = Screen.Friends } },
+                                onSubmit = { code ->
+                                    if (store.codeWait > 0) {
+                                        refused()
+                                    } else {
+                                        online({
+                                            try {
+                                                friends.remove(code)
+                                            } catch (e: Refused) {
+                                                if (e.reason == "wrong_code") store.codeMissed()
+                                                throw e
+                                            }
+                                        }) { screen = Screen.Friends }
+                                    }
+                                },
                                 onBack = ::back,
                                 other = stringResource(if (holder.removalAt == null) R.string.remove_later else R.string.keep_holder),
                                 onOther = {

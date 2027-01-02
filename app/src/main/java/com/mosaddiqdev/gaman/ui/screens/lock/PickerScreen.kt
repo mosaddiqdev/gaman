@@ -64,7 +64,7 @@ fun PickerScreen(
                                 stringResource(R.string.notify_title),
                                 detail = stringResource(if (any) R.string.notify_on_help else R.string.notify_off_help),
                                 icon = if (any) Ph.Bell else Ph.BellSlash,
-                                trailing = { Switch(any, { on -> onNotify(if (on) chosen else emptySet()) }) },
+                                trailing = { Switch(any, { on -> onNotify(if (on) chosen else emptySet()) }, stringResource(R.string.notify_title)) },
                             )
                         }
                     }

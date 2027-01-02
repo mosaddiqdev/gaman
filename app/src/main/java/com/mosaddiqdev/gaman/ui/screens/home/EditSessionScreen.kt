@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.gaman.R
+import com.mosaddiqdev.gaman.core.Occurrence
 import com.mosaddiqdev.gaman.core.Plan
 import com.mosaddiqdev.gaman.core.Schedule
 import com.mosaddiqdev.gaman.core.Timing
@@ -33,8 +34,8 @@ fun EditSessionScreen(
     draft: Plan,
     others: List<Plan>,
     isNew: Boolean,
-    /** Without a key holder, saving never locks. */
-    hasHolder: Boolean,
+    /** Whether saving a run that is due now would lock: it needs a key holder, among other things. */
+    locksNow: (Occurrence) -> Boolean,
     appNames: String,
     onChange: (Plan) -> Unit,
     onApps: () -> Unit,
@@ -76,7 +77,7 @@ fun EditSessionScreen(
                 Tray { TrayRow(problem, icon = Ph.WarningCircle, tone = Tone.Stop) }
             }
             KeyButton(
-                stringResource(if (hasHolder && Schedule.active(listOf(draft.copy(timing = result)), now) != null) R.string.save_and_lock else R.string.save_session),
+                stringResource(if (Schedule.active(listOf(draft.copy(timing = result)), now)?.let(locksNow) == true) R.string.save_and_lock else R.string.save_session),
                 { onSave(draft.copy(name = draft.name.trim().ifEmpty { fallbackName }, timing = result)) },
                 enabled = problem == null,
             )

@@ -34,21 +34,26 @@ data class Plan(val id: String, val name: String, val apps: Set<String>, val tim
     fun withApps(new: Set<String>) = copy(apps = new, notify = notifyApps.intersect(new) + (new - apps))
 }
 
-data class Occurrence(val plan: Plan, val start: LocalDateTime, val end: LocalDateTime)
+data class Occurrence(val plan: Plan, val start: LocalDateTime, val end: LocalDateTime) {
+    /** Names this run among all runs of the plan. */
+    val key get() = "${plan.id}@$start"
+}
 
 /** What to do about a scheduled session whose time it is. */
-enum class Due { Lock, NoHolder, Leave }
+enum class Due { Lock, NoHolder, NotReady, Leave }
 
 object Schedule {
     /**
      * [occurrence] names this run, [skipped] is one already ended early and [missed] one that
      * found no key holder. Nobody is ever locked with no one to let them out, and a run that
      * was missed stays missed, so choosing a holder later does not lock the phone by surprise.
+     * Without the permissions to lock ([canLock]) it waits for them instead.
      */
-    fun due(occurrence: String, skipped: String?, missed: String?, hasHolder: Boolean, left: Long): Due = when {
+    fun due(occurrence: String, skipped: String?, missed: String?, hasHolder: Boolean, left: Long, canLock: Boolean = true): Due = when {
         occurrence == skipped || occurrence == missed || left <= 1_000 -> Due.Leave
-        hasHolder -> Due.Lock
-        else -> Due.NoHolder
+        !hasHolder -> Due.NoHolder
+        !canLock -> Due.NotReady
+        else -> Due.Lock
     }
 
     private fun occurrences(plans: List<Plan>, now: LocalDateTime) = plans.flatMap { plan ->

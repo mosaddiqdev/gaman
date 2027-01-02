@@ -218,5 +218,10 @@ class Friends(private val context: Context) {
         const val SITE = "https://mosaddiqdev.github.io/gaman/"
         private const val INVITE_KEPT = 12 * 60 * 60_000L
         private val lock = Any()
+
+        /** A request belongs to the session it was made in. */
+        internal fun forgetRequest(context: Context) {
+            context.getSharedPreferences("friends", Context.MODE_PRIVATE).edit().remove("pending").remove("declined").apply()
+        }
     }
 }

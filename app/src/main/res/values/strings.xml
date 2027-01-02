@@ -325,4 +325,9 @@
     <string name="channel_missed">Sessions that didn’t start</string>
     <string name="missed_title">%1$s didn’t start</string>
     <string name="missed_text">No one holds your key. Open Gaman to choose a key holder.</string>
+    <string name="unready_text">Gaman needs its permissions to lock. Open it to turn them on.</string>
+    <string name="change_apps">Change apps</string>
+    <string name="hour">Hour</string>
+    <string name="minute">Minute</string>
+    <string name="am_pm">AM or PM</string>
 </resources>

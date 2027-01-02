@@ -76,6 +76,7 @@ class ScheduleTest {
     @Test fun aScheduledSessionNeedsAKeyHolder() {
         assertEquals(Due.Lock, Schedule.due("a@19", null, null, hasHolder = true, left = 60_000))
         assertEquals(Due.NoHolder, Schedule.due("a@19", null, null, hasHolder = false, left = 60_000))
+        assertEquals(Due.NotReady, Schedule.due("a@19", null, null, hasHolder = true, left = 60_000, canLock = false))
     }
 
     @Test fun aMissedOrEndedRunStaysThatWay() {

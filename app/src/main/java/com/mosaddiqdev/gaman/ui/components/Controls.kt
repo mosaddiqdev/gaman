@@ -26,6 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.gaman.ui.icons.Ph
@@ -79,9 +83,17 @@ fun Segmented(
                             if (on) Modifier.innerShadow(pill, Shadow(radius = 0.dp, color = Color(0x14FFFFFF), offset = DpOffset(0.dp, 1.dp))) else Modifier,
                         )
                         .tapSelect(on, Role.Tab) { onSelect(index) }
-                        .padding(horizontal = 10.dp),
+                        // Equal shares are tight on a narrow phone, so they keep less room at the sides.
+                        .padding(horizontal = if (scrolls) 10.dp else 4.dp),
                 ) {
-                    Text(label, style = StudioType.chip, color = if (on) Studio.palette.text else Studio.palette.muted, maxLines = 1)
+                    Text(
+                        label,
+                        style = StudioType.chip,
+                        color = if (on) Studio.palette.text else Studio.palette.muted,
+                        textAlign = TextAlign.Center,
+                        maxLines = if (scrolls) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -104,7 +116,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
             .tapSelect(on, role, onClick)
             .padding(horizontal = 16.dp),
     ) {
-        Text(text, style = StudioType.chip, color = if (on) Color(0xFF121213) else Studio.palette.text, maxLines = 1)
+        Text(text, style = StudioType.chip, color = if (on) Color(0xFF121213) else Studio.palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -131,14 +143,15 @@ fun CheckBox(checked: Boolean, modifier: Modifier = Modifier) {
 
 /** A real switch: 48 by 30, the knob slides. */
 @Composable
-fun Switch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun Switch(checked: Boolean, onChange: (Boolean) -> Unit, label: String, modifier: Modifier = Modifier) {
     val offset by animateDpAsState(if (checked) 20.dp else 2.dp, tween(140), label = "knob")
     Box(
         modifier
             .size(width = 48.dp, height = 30.dp)
             .clip(CircleShape)
             .then(if (checked) Modifier.background(Light) else Modifier.background(Studio.palette.tile))
-            .tapToggle(checked, Role.Switch, onChange),
+            .tapToggle(checked, Role.Switch, onChange)
+            .semantics { contentDescription = label },
     ) {
         Box(
             Modifier
@@ -163,7 +176,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral,
     ) {
         val tint = if (tone == Tone.Neutral) Studio.palette.muted else tone.color()
         if (icon != null) Icon(painterResource(icon.res), null, tint = tint, modifier = Modifier.size(14.dp))
-        Text(text, style = StudioType.detail, color = tint, maxLines = 1)
+        Text(text, style = StudioType.detail, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

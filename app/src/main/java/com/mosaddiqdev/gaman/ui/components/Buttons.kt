@@ -26,6 +26,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.gaman.ui.icons.Ph
@@ -69,7 +71,7 @@ fun KeyButton(
         modifier = modifier
             .fillMaxWidth()
             .offset(y = drop)
-            .height(58.dp)
+            .heightIn(min = 58.dp)
             .then(
                 if (enabled) {
                     Modifier.dropShadow(KeyShape, Shadow(radius = 12.dp, color = Color(0x59000000), offset = DpOffset(0.dp, 5.dp - drop * 4)))
@@ -99,9 +101,16 @@ fun KeyButton(
                 onClick()
             }),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (icon != null) Icon(painterResource(icon.res), null, tint = content, modifier = Modifier.size(22.dp))
-            Text(text, style = StudioType.button, color = content, maxLines = 1)
+            Text(
+                text,
+                style = StudioType.button,
+                color = content,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

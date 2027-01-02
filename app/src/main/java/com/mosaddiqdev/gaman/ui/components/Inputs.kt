@@ -26,13 +26,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.mosaddiqdev.gaman.R
 import com.mosaddiqdev.gaman.ui.icons.Ph
 import com.mosaddiqdev.gaman.ui.theme.Studio
 import com.mosaddiqdev.gaman.ui.theme.StudioType
@@ -85,7 +88,11 @@ fun WellField(
                 cursorBrush = SolidColor(Studio.palette.text),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (singleLine) ImeAction.Done else ImeAction.Default),
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                modifier = Modifier.fillMaxWidth().then(if (focus != null) Modifier.focusRequester(focus) else Modifier),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+                    // Only while empty: afterwards what was typed is what should be read.
+                    .semantics { if (value.isEmpty()) contentDescription = placeholder },
             )
         }
     }
@@ -112,7 +119,8 @@ fun PickWell(label: String, value: String, onClick: () -> Unit, modifier: Modifi
  */
 @Composable
 fun CodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral, focus: FocusRequester? = null) {
-    val description = value.chunked(1).joinToString(" ")
+    val label = stringResource(R.string.code_label)
+    val description = if (value.isEmpty()) label else label + ", " + value.chunked(1).joinToString(" ")
     val focusManager = LocalFocusManager.current
     val haptic = LocalHapticFeedback.current
     // A tick when the sixth digit lands, a firm knock when the code was wrong.
@@ -120,7 +128,8 @@ fun CodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier = Mo
     LaunchedEffect(tone) { if (tone == Tone.Stop) haptic.performHapticFeedback(HapticFeedbackType.Reject) }
     Box(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().semantics { contentDescription = description },
+            // The boxes are only a picture of the field, which does the talking.
+            Modifier.fillMaxWidth().clearAndSetSemantics {},
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -152,7 +161,10 @@ fun CodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier = Mo
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             textStyle = StudioType.body.copy(color = Color.Transparent),
             cursorBrush = SolidColor(Color.Transparent),
-            modifier = Modifier.matchParentSize().then(if (focus != null) Modifier.focusRequester(focus) else Modifier),
+            modifier = Modifier
+                .matchParentSize()
+                .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+                .semantics { contentDescription = description },
         )
     }
 }

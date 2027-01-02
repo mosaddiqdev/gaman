@@ -8,6 +8,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.gaman.R
@@ -47,6 +50,10 @@ fun CodeScreen(
             Text(help, style = StudioType.body, color = Studio.palette.muted, textAlign = TextAlign.Center)
         }
         CodeBoxes(code, { code = it }, tone = if (error != null) Tone.Stop else Tone.Neutral, focus = focus)
-        if (error != null) Tray { TrayRow(error, icon = Ph.WarningCircle, tone = Tone.Stop) }
+        if (error != null) {
+            Tray(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                TrayRow(error, icon = Ph.WarningCircle, tone = Tone.Stop)
+            }
+        }
     }
 }

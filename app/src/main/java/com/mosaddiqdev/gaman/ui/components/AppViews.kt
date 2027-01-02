@@ -12,10 +12,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mosaddiqdev.gaman.R
 import com.mosaddiqdev.gaman.data.AppInfo
 import com.mosaddiqdev.gaman.ui.icons.Ph
 import com.mosaddiqdev.gaman.ui.theme.Studio
@@ -46,24 +51,30 @@ fun Avatar(name: String, size: Int = 44, modifier: Modifier = Modifier) {
 /** Icons of the apps that stay open, then a plus to change them. */
 @Composable
 fun AppStrip(apps: List<AppInfo>, onEdit: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        apps.take(5).forEach { AppIcon(it, 44) }
-        if (apps.size > 5) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Studio.palette.tile), contentAlignment = Alignment.Center) {
-                Text("+${apps.size - 5}", style = StudioType.chip, color = Studio.palette.text)
+    BoxWithConstraints(modifier) {
+        // As many 44 dp places as fit with 10 dp between them, less one for the plus.
+        val places = ((maxWidth + 10.dp) / 54.dp).toInt() - if (onEdit != null) 1 else 0
+        // Five icons at most; when some are left over, their count takes a place too.
+        val shown = if (apps.size <= minOf(5, places)) apps.size else minOf(5, places - 1).coerceAtLeast(0)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            apps.take(shown).forEach { AppIcon(it, 44) }
+            if (apps.size > shown) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Studio.palette.tile), contentAlignment = Alignment.Center) {
+                    Text("+${apps.size - shown}", style = StudioType.chip, color = Studio.palette.text, maxLines = 1)
+                }
             }
-        }
-        if (onEdit != null) {
-            Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Studio.palette.tile).tap(onClick = onEdit),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.Icon(
-                    androidx.compose.ui.res.painterResource(Ph.Plus.res),
-                    contentDescription = null,
-                    tint = Studio.palette.text,
-                    modifier = Modifier.size(22.dp),
-                )
+            if (onEdit != null) {
+                Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Studio.palette.tile).tap(onClick = onEdit),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(Ph.Plus.res),
+                        contentDescription = stringResource(R.string.change_apps),
+                        tint = Studio.palette.text,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }
@@ -98,7 +109,14 @@ fun WeekBars(minutes: List<Long>, modifier: Modifier = Modifier) {
         minutes.forEachIndexed { index, value ->
             val last = index == minutes.lastIndex
             val fraction = (value.toFloat() / top).coerceIn(0.08f, 1f)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val day = today.minusDays((minutes.lastIndex - index).toLong()).dayOfWeek
+            val spoken = day.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()) +
+                ", " + stringResource(R.string.minutes, (value / 60_000L).toInt())
+            Column(
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.BottomCenter) {
                     Box(
                         Modifier
@@ -109,8 +127,7 @@ fun WeekBars(minutes: List<Long>, modifier: Modifier = Modifier) {
                     )
                 }
                 Text(
-                    today.minusDays((minutes.lastIndex - index).toLong()).dayOfWeek
-                        .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+                    day.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
                     style = StudioType.detail.copy(fontSize = StudioType.sp(11f)),
                     color = if (last) Studio.palette.text else Studio.palette.faint,
                     maxLines = 1,
@@ -133,15 +150,18 @@ fun AppGrid(apps: List<AppInfo>, onOpen: (AppInfo) -> Unit, modifier: Modifier =
     }
 }
 
-/** A countdown that always stays on one line: smaller once it has hours in it. */
+/** A countdown that always stays on one line: smaller with hours in it, and smaller still to fit. */
 @Composable
 fun BigNumber(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = StudioType.figures(if (text.length > 5) 72f else 96f),
-        color = Studio.palette.text,
-        maxLines = 1,
-        softWrap = false,
-        modifier = modifier,
-    )
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val style = StudioType.figures(if (text.length > 5) 72f else 96f)
+        val width = rememberTextMeasurer().measure(text, style, softWrap = false, maxLines = 1).size.width
+        val fitted = if (width > constraints.maxWidth) {
+            val scale = constraints.maxWidth.toFloat() / width
+            style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
+        } else {
+            style
+        }
+        Text(text, style = fitted, color = Studio.palette.text, maxLines = 1, softWrap = false)
+    }
 }

@@ -33,11 +33,13 @@ private const val TICKS = 36 // 5 minutes to 3 hours
 fun DurationRuler(minutes: Int, description: String, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
     val current by rememberUpdatedState(minutes)
+    // The gesture handlers outlive recompositions, so they must not keep the first callback.
+    val change by rememberUpdatedState(onChange)
     fun at(x: Float, width: Int) = (ceil(x / width * TICKS).toInt().coerceIn(1, TICKS)) * STEP
     // A small tick for every new length under the finger.
     fun pick(value: Int) {
         if (value != current) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-        onChange(value)
+        change(value)
     }
 
     Ticks(

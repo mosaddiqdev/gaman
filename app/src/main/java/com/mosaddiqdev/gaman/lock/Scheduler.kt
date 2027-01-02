@@ -14,6 +14,7 @@ import com.mosaddiqdev.gaman.R
 import com.mosaddiqdev.gaman.core.Due
 import com.mosaddiqdev.gaman.core.Schedule
 import com.mosaddiqdev.gaman.data.Friends
+import com.mosaddiqdev.gaman.data.Permissions
 import com.mosaddiqdev.gaman.data.Store
 import java.time.Duration
 import java.time.LocalDateTime
@@ -35,16 +36,21 @@ object Scheduler {
         if (!running) {
             val due = Schedule.active(current, now)
             if (due != null) {
-                val key = "${due.plan.id}@${due.start}"
+                val key = due.key
                 val left = Duration.between(now, due.end).toMillis()
-                when (Schedule.due(key, store.skipped, store.missed, Friends(context).holder != null, left)) {
+                val hasHolder = Friends(context).holder != null
+                when (Schedule.due(key, store.skipped, store.missed, hasHolder, left, Permissions.read(context).canLock)) {
                     Due.Lock -> {
                         store.startSession(due.plan.name, due.plan.apps, left, key, due.plan.notifyApps)
                         running = true
                     }
                     Due.NoHolder -> {
                         store.missed = key
-                        sayItDidNotStart(context, due.plan.name)
+                        sayItDidNotStart(context, due.plan.name, R.string.missed_text)
+                    }
+                    Due.NotReady -> if (store.unready != key) {
+                        store.unready = key
+                        sayItDidNotStart(context, due.plan.name, R.string.unready_text)
                     }
                     Due.Leave -> {}
                 }
@@ -61,7 +67,7 @@ object Scheduler {
         arm(context, Schedule.next(current, now)?.start)
     }
 
-    private fun sayItDidNotStart(context: Context, name: String) {
+    private fun sayItDidNotStart(context: Context, name: String, why: Int) {
         val notifications = context.getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(
             NotificationChannel("missed", context.getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT),
@@ -69,7 +75,7 @@ object Scheduler {
         val open = PendingIntent.getActivity(
             context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = context.getString(R.string.missed_text)
+        val text = context.getString(why)
         notifications.notify(
             MISSED,
             Notification.Builder(context, "missed")

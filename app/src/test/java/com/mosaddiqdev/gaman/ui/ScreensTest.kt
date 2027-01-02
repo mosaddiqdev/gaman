@@ -94,6 +94,7 @@ class ScreensTest {
         holder: String? = "rahim",
         lost: String? = null,
         paused: List<String> = emptyList(),
+        stays: List<AppInfo> = this.stays,
     ) = shot(name) {
         val next = if (holder == null) null else "Next: Physics revision, today 7:00 PM"
         HomeScreen(listOf(maths), 0, {}, {}, 45, {}, "5:58 PM", next, stays, {}, holder, lost, paused, {}, ready, {}, profile, progress, {}, {})
@@ -113,9 +114,21 @@ class ScreensTest {
     @Test fun s04bFirstDay() = home("04b-home-first-day", ready = false, progress = firstDay, holder = null)
     @Test fun h1HomeNoHolder() = home("h1-home-no-holder", progress = firstDay, holder = null)
     @Test fun h4HolderLeft() = home("h4-holder-left", holder = null, lost = "rahim", paused = listOf("Physics revision", "Morning reading"))
+    // Tight places: many apps, a narrow phone, large text.
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun n04ManyApps() = home("n04-home-many-apps", stays = apps)
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun n05ChosenDays() = shot("n05-edit-360") { EditSessionScreen(evening, emptyList(), false, { true }, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
+    @Config(qualifiers = "w300dp-h640dp-xhdpi")
+    @Test fun n08Locked() = shot("n08-locked-narrow") { LockedScreen(session.copy(remaining = 5_528_000), open, 2, true, "rahim", true, false, {}, {}, {}, {}, {}, {}, {}, {}) }
+    @Test fun n08LargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        shot("n08-locked-large-text") { LockedScreen(session, open, 2, true, "abdurrahman_khan", false, false, {}, {}, {}, {}, {}, {}, {}, {}) }
+    }
+
     @Test fun s04cSessions() = shot("04c-sessions") { SessionsScreen(listOf(morning, evening, maths), "a", {}, {}, {}) }
-    @Test fun s05Edit() = shot("05-edit") { EditSessionScreen(evening, emptyList(), false, true, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
-    @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, true, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
+    @Test fun s05Edit() = shot("05-edit") { EditSessionScreen(evening, emptyList(), false, { true }, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
+    @Test fun s05bNew() = shot("05b-new") { EditSessionScreen(Plan("n", "", stays.map { it.packageName }.toSet(), Timing.Length(60)), emptyList(), true, { true }, "PW, YT Music, Notion", {}, {}, {}, {}, {}) }
     @Test fun s05cTime() = sheet("05c-time") { TimeSheetContent("Start time", 19 * 60, {}, {}) }
 
     @Test fun s04dSessionsEmpty() = shot("04d-sessions-empty") { SessionsScreen(emptyList(), null, {}, {}, {}) }
@@ -140,6 +153,19 @@ class ScreensTest {
         val picture = Bitmap.createBitmap(780, 1688, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(picture))
         val file = File("build/screens/09-blocked.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun n09BlockedLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        val context = RuntimeEnvironment.getApplication()
+        val view = LockOverlay(context).build("Instagram", "Physics revision", 2, "", {}, {}, android.graphics.drawable.ColorDrawable(Color.DKGRAY))
+        fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+        view.measure(exactly(720), exactly(1480))
+        view.layout(0, 0, 720, 1480)
+        val picture = Bitmap.createBitmap(720, 1480, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(picture))
+        val file = File("build/screens/n09-blocked-large-text.png").apply { parentFile?.mkdirs() }
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

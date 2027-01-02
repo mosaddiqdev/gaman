@@ -22,9 +22,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +45,8 @@ import com.mosaddiqdev.gaman.ui.theme.Studio
 import com.mosaddiqdev.gaman.ui.theme.StudioType
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -90,12 +102,13 @@ private const val PAD = 2
 
 /** One column of values that snaps to the middle row. */
 @Composable
-private fun Wheel(count: Int, selected: Int, label: (Int) -> String, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun Wheel(name: String, count: Int, selected: Int, label: (Int) -> String, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val row = 48.dp
     val state = rememberLazyListState(initialFirstVisibleItemIndex = selected.coerceIn(0, count - 1))
     val fling = rememberSnapFlingBehavior(state)
     val latest by rememberUpdatedState(onSelect)
     val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     // One tick each time a value passes the middle.
     LaunchedEffect(state) {
         snapshotFlow { state.firstVisibleItemIndex }.drop(1).collect { haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
@@ -105,7 +118,18 @@ private fun Wheel(count: Int, selected: Int, label: (Int) -> String, onSelect: (
             if (!moving && index in 0 until count) latest(index)
         }
     }
-    LazyColumn(state = state, flingBehavior = fling, modifier = modifier.height(row * 5), horizontalAlignment = Alignment.CenterHorizontally) {
+    // A screen reader meets one adjustable value, not a long list of numbers.
+    val spoken = Modifier.clearAndSetSemantics {
+        contentDescription = name
+        stateDescription = label(selected)
+        progressBarRangeInfo = ProgressBarRangeInfo(selected.toFloat(), 0f..(count - 1).toFloat(), (count - 2).coerceAtLeast(0))
+        setProgress { target ->
+            // Settling on the new row reports it, the same as after a swipe.
+            scope.launch { state.scrollToItem(target.roundToInt().coerceIn(0, count - 1)) }
+            true
+        }
+    }
+    LazyColumn(state = state, flingBehavior = fling, modifier = modifier.height(row * 5).then(spoken), horizontalAlignment = Alignment.CenterHorizontally) {
         // Blank rows above and below let the first and last value reach the middle.
         items(count + PAD * 2) { slot ->
             val value = slot - PAD
@@ -133,22 +157,26 @@ fun TimeWheel(minutes: Int, onChange: (Int) -> Unit, is24: Boolean = DateFormat.
 
     fun emit(newHour24: Int, newFives: Int) = onChange(newHour24 * 60 + newFives * 5)
 
+    val hourName = stringResource(R.string.hour)
+    val minuteName = stringResource(R.string.minute)
+    val halfName = stringResource(R.string.am_pm)
+
     Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(Studio.palette.tile))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (is24) {
-                Wheel(24, hour, { "%02d".format(it) }, { emit(it, fives) }, Modifier.weight(1f))
+                Wheel(hourName, 24, hour, { "%02d".format(it) }, { emit(it, fives) }, Modifier.weight(1f))
             } else {
                 // Values 1 to 12 sit at positions 0 to 11.
-                Wheel(12, shownHour - 1, { (it + 1).toString() }, { picked ->
+                Wheel(hourName, 12, shownHour - 1, { (it + 1).toString() }, { picked ->
                     val twelve = picked + 1
                     emit((twelve % 12) + if (pm) 12 else 0, fives)
                 }, Modifier.weight(1f))
             }
             Text(":", style = StudioType.figures(26f), color = Studio.palette.muted)
-            Wheel(12, fives, { "%02d".format(it * 5) }, { emit(hour, it) }, Modifier.weight(1f))
+            Wheel(minuteName, 12, fives, { "%02d".format(it * 5) }, { emit(hour, it) }, Modifier.weight(1f))
             if (!is24) {
-                Wheel(2, if (pm) 1 else 0, { if (it == 0) "AM" else "PM" }, { which ->
+                Wheel(halfName, 2, if (pm) 1 else 0, { if (it == 0) "AM" else "PM" }, { which ->
                     emit((hour % 12) + if (which == 1) 12 else 0, fives)
                 }, Modifier.weight(1f))
             }
@@ -213,16 +241,23 @@ fun DateSheetContent(
                             val date = month.atDay(day)
                             val on = date == selected
                             val past = date.isBefore(today)
+                            val spoken = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
                             Box(
                                 Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
                                     .then(if (on) Modifier.background(Color(0xFFEFEEEB)) else Modifier)
-                                    .then(if (past) Modifier else Modifier.tap { onPick(date) }),
+                                    .then(if (past) Modifier else Modifier.tap { onPick(date) })
+                                    .semantics(mergeDescendants = true) {
+                                        contentDescription = spoken
+                                        this.selected = on
+                                        if (past) disabled()
+                                    },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     day.toString(),
+                                    modifier = Modifier.clearAndSetSemantics {},
                                     style = StudioType.figures(16f, androidx.compose.ui.text.font.FontWeight.SemiBold),
                                     color = when {
                                         on -> Color(0xFF121213)

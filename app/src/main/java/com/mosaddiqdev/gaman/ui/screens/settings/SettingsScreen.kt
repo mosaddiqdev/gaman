@@ -68,7 +68,7 @@ fun SettingsScreen(
                 stringResource(R.string.perm_admin),
                 detail = stringResource(R.string.admin_explanation),
                 icon = Ph.LockSimple,
-                trailing = { Switch(uninstallBlocked, { onUninstallBlock() }) },
+                trailing = { Switch(uninstallBlocked, { onUninstallBlock() }, stringResource(R.string.perm_admin)) },
             )
             TrayDivider()
             TrayRow(stringResource(R.string.offline_row), detail = stringResource(R.string.offline_row_help), icon = Ph.WifiSlash, onClick = onOffline, trailing = { Chevron() })

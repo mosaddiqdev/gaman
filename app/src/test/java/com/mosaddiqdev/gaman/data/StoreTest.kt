@@ -1,5 +1,6 @@
 package com.mosaddiqdev.gaman.data
 
+import android.content.Context
 import com.mosaddiqdev.gaman.core.Code
 import com.mosaddiqdev.gaman.core.Rules
 import java.time.Duration
@@ -46,6 +47,19 @@ class StoreTest {
     @Test fun fiveWrongCodesInARowMeanAWait() {
         repeat(Rules.CODE_TRIES) { store.tryCode(secret, wrongCode()) }
         assertTrue(store.codeWait > 0)
+    }
+
+    @Test fun codesTheServerTurnsDownCountToo() {
+        repeat(Rules.CODE_TRIES) { store.codeMissed() }
+        assertTrue(store.codeWait > 0)
+    }
+
+    @Test fun anUnansweredRequestDoesNotOutliveItsSession() {
+        val friends = RuntimeEnvironment.getApplication().getSharedPreferences("friends", Context.MODE_PRIVATE)
+        friends.edit().putString("pending", "{}").putBoolean("declined", true).apply()
+        store.startSession("Maths", emptySet(), 60_000)
+        assertFalse(friends.contains("pending"))
+        assertFalse(friends.contains("declined"))
     }
 
     @Test fun oldWrongCodesStopCounting() {

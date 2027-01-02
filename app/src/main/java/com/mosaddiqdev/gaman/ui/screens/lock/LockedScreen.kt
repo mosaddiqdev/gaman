@@ -118,7 +118,8 @@ fun LockedScreen(
             var any = false
             if (holder != null && wait == null && waiting) {
                 any = true
-                TrayRow(stringResource(R.string.waiting_for, holder), icon = Ph.PaperPlaneTilt, tone = Tone.Wait)
+                // Still the way to ask again, or to start the release when no answer comes.
+                TrayRow(stringResource(R.string.waiting_for, holder), icon = Ph.PaperPlaneTilt, tone = Tone.Wait, onClick = onAsk, trailing = { Chevron() })
             }
             if (canPass) {
                 if (any) TrayDivider()
