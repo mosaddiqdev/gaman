@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.mosaddiqdev.gaman.ui.icons.Ph
@@ -103,7 +104,15 @@ fun Segmented(
 
 /** A choice that is on or off: a weekday, a length. */
 @Composable
-fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, role: Role = Role.RadioButton) {
+fun Chip(
+    text: String,
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    role: Role = Role.RadioButton,
+    /** Room at each side. Chips sharing a narrow row need none. */
+    sides: Dp = 16.dp,
+) {
     val shape = RoundedCornerShape(14.dp)
     val back by animateColorAsState(if (on) Color(0xFFEFEEEB) else Studio.palette.tray, tween(120), label = "chip")
     Box(
@@ -114,7 +123,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
             .background(back)
             .innerShadow(shape, Shadow(radius = 0.dp, color = if (on) Color.White else Color(0x0FFFFFFF), offset = DpOffset(0.dp, 1.dp)))
             .tapSelect(on, role, onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = sides),
     ) {
         Text(text, style = StudioType.chip, color = if (on) Color(0xFF121213) else Studio.palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

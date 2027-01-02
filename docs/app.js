@@ -19,7 +19,9 @@ class ApiError extends Error {}
 async function post(path, body, token) {
   const headers = { apikey: KEY, 'content-type': 'application/json' }
   if (token) headers.authorization = 'Bearer ' + token
-  const response = await fetch(API + path, { method: 'POST', headers, body: JSON.stringify(body) })
+  // A connection that hangs counts as offline, so the screen (and the code on it) keeps redrawing.
+  const signal = AbortSignal.timeout?.(10000)
+  const response = await fetch(API + path, { method: 'POST', headers, body: JSON.stringify(body), signal })
   const text = await response.text()
   const value = text ? JSON.parse(text) : null
   if (!response.ok) throw new ApiError(value?.message || value?.msg || String(response.status))
@@ -32,6 +34,8 @@ function keep(value) {
 }
 
 async function token() {
+  // Another tab may have renewed it, and an old refresh token can sign this browser out for good.
+  session = read('session') || session
   if (!session) keep(await post('/auth/v1/signup', { data: {} }))
   else if (Date.now() > session.expires - 60000) {
     keep(await post('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh }))

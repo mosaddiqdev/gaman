@@ -25,6 +25,9 @@ android {
             keyPassword = System.getenv("KEYSTORE_PASSWORD")
         }
     }
+    // This is the build people install. A debuggable one lets a computer read and change the
+    // app's saved data, the code's secret and the running session included.
+    buildTypes { getByName("debug") { isDebuggable = false } }
     buildFeatures { compose = true }
     // Screens are photographed on the build machine, so they can be checked without a phone.
     testOptions {

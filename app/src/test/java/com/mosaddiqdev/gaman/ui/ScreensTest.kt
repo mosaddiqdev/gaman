@@ -159,7 +159,9 @@ class ScreensTest {
     @Test fun n09BlockedLargeText() {
         RuntimeEnvironment.setFontScale(2f)
         val context = RuntimeEnvironment.getApplication()
-        val view = LockOverlay(context).build("Instagram", "Physics revision", 2, "", {}, {}, android.graphics.drawable.ColorDrawable(Color.DKGRAY))
+        val overlay = LockOverlay(context)
+        val view = overlay.build("Instagram", "Physics revision", 2, "", {}, {}, android.graphics.drawable.ColorDrawable(Color.DKGRAY))
+        overlay.update(1_928_000, 7_200_000)
         fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
         view.measure(exactly(720), exactly(1480))
         view.layout(0, 0, 720, 1480)

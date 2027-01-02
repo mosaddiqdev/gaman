@@ -150,6 +150,7 @@ fun EditSessionScreen(
                             },
                             Modifier.weight(1f).semantics { contentDescription = day.getDisplayName(TextStyle.FULL, Locale.getDefault()) },
                             role = Role.Checkbox,
+                            sides = 0.dp,
                         )
                     }
                 }
