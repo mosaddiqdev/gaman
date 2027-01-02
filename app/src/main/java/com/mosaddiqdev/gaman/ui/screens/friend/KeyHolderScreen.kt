@@ -75,6 +75,8 @@ fun ChooseHolderScreen(
                 modifier = Modifier.padding(top = 8.dp).semantics { heading() },
             )
             Text(stringResource(R.string.send_link_help), style = StudioType.body, color = Studio.palette.muted)
+            // Said before the link is sent, not after.
+            Text(stringResource(R.string.holder_sees), style = StudioType.detail, color = Studio.palette.muted)
         }
         Row(
             Modifier.fillMaxWidth().well().heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 14.dp),

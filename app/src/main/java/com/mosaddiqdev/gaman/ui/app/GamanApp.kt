@@ -1,5 +1,7 @@
 package com.mosaddiqdev.gaman.ui.app
 
+import android.content.Intent
+import android.net.Uri
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.activity.compose.PredictiveBackHandler
@@ -551,6 +553,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
                     emergencyNames = names(emergency),
                     exam = profile.exam,
                     onBack = ::back,
+                    onPrivacy = { context.openSettings(Intent(Intent.ACTION_VIEW, Uri.parse(Friends.SITE + "privacy.html"))) },
                     onName = { screen = Screen.EditName },
                     onPermissions = { screen = Screen.Permissions },
                     onUninstallBlock = {

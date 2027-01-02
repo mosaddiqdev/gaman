@@ -34,6 +34,7 @@ fun SettingsScreen(
     onFriends: () -> Unit,
     onGoal: () -> Unit,
     onRecovery: () -> Unit,
+    onPrivacy: () -> Unit,
 ) {
     Page(bar = { TopBar(stringResource(R.string.settings), onBack) }) {
         Tray {
@@ -90,6 +91,8 @@ fun SettingsScreen(
                 onClick = onFriends,
                 trailing = { Chevron() },
             )
+            TrayDivider()
+            TrayRow(stringResource(R.string.privacy), detail = stringResource(R.string.privacy_help), icon = Ph.Eye, onClick = onPrivacy, trailing = { Chevron() })
         }
         SectionLabel(stringResource(R.string.group_studying))
         Tray {

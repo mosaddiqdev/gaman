@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0F0F10">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Gaman privacy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<div class="head"><h1>Privacy</h1><p>What Gaman sends, who sees it and what stays on your phone. Last updated 2 January 2027.</p></div>
+
+<div class="label">Your key holder sees</div>
+<div class="tray hero"><p>Your username. Session names, start and end times and whether you are locked. The names of the apps you leave open. Emergency passes used and the reasons you type. Your unlock requests, with the apps, time and reason.</p></div>
+
+<div class="label">On the server</div>
+<div class="tray hero"><p>The server is a Supabase database run by Gaman’s developer. It stores the items above, an anonymous account ID, who holds whose key, the secret behind unlock codes, invite links and a scrambled (hashed) copy of your recovery code. The developer can read what is in it. Nothing is deleted on a fixed schedule: old unlock requests and your last session status stay.</p></div>
+<div class="tray hero"><p>Supabase and GitHub, which hosts these pages, also see your internet address, as any website does. There are no ads or tracking tools, and nothing is sold.</p></div>
+
+<div class="label">Stays on your phone</div>
+<div class="tray hero"><p>Which app is on screen, your list of installed apps, your exam, date, reason and study totals. Notification access is optional. If you allow it, Gaman holds back other apps’ notifications and does not read or send their text.</p></div>
+
+<div class="label">Your key holder’s browser</div>
+<div class="tray hero"><p>It keeps a sign-in, your name and status, and the secret for your codes, so codes work without internet. Don’t use a shared computer.</p></div>
+
+<div class="label">Deleting your data</div>
+<div class="tray hero"><p>There is no delete button yet, and uninstalling leaves server data in place. To ask for it to be erased, open an issue at github.com/mosaddiqdev/gaman with your username. Issues are public, so never post your recovery code.</p></div>
+</main>
+</body>
+</html>

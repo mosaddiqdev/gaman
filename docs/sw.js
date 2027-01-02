@@ -1,8 +1,8 @@
 // Keeps the page openable without internet, so the code can always be read.
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'code.js', 'icons.js', 'manifest.json',
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'code.js', 'icons.js', 'manifest.json', 'privacy.html',
   'figtree_regular.ttf', 'figtree_medium.ttf', 'figtree_semibold.ttf', 'figtree_bold.ttf']
 
-const CACHE = 'v5'
+const CACHE = 'v6'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)))

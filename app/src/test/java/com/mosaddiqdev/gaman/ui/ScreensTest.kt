@@ -194,7 +194,7 @@ class ScreensTest {
     @Test fun s17cRemove() = shot("17c-remove") { CodeScreen("Change key holder", "rahim", "Your current holder goes first. With their code it happens now. Without it, in 24 hours.", "Remove now", null, false, {}, {}, "Remove in 24 hours") }
 
     @Test fun s18Pass() = shot("18-pass") { PassScreen(open, 1, "rahim", { _, _ -> }, {}) }
-    @Test fun s19Settings() = shot("19-settings") { SettingsScreen("mosaddiq", "rahim", null, false, 2, "WhatsApp, Maps", "JEE", {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+    @Test fun s19Settings() = shot("19-settings") { SettingsScreen("mosaddiq", "rahim", null, false, 2, "WhatsApp, Maps", "JEE", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun s19cGoal() = shot("19c-goal") { GoalScreen(profile, {}) {} }
     @Test fun s19dDate() = sheet("19d-date") { DateSheetContent("Exam date", LocalDate.now().plusDays(20), LocalDate.now(), {}, {}) }
 }
