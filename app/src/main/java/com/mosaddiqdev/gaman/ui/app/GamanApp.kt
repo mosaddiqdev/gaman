@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Screen {
+internal enum class Screen {
     Welcome, Username, FirstPermissions,
     Home, Sessions, SessionCode, EditSession, SessionApps, Offline,
     Settings, EditName, Goal, Permissions, Apps, Emergency, OfflineGuide,
@@ -65,8 +65,16 @@ private enum class Screen {
     ClaimName, Recovery, Recover, Friends, Ask, AskApps, UnlockCode, EmergencyCode, RemoveHolder, Accepted,
 }
 
-// What can be opened while a session is running.
-private val whileRunning = listOf(Screen.Pass, Screen.Ask, Screen.AskApps, Screen.UnlockCode, Screen.Friends)
+// Screens that only mean something while a session is running.
+private val sessionOnly = listOf(Screen.Pass, Screen.Ask, Screen.AskApps, Screen.UnlockCode)
+
+/** What to draw for [screen]. Null is the running session itself. */
+internal fun shownScreen(screen: Screen, running: Boolean): Screen? = when {
+    !running -> if (screen in sessionOnly) Screen.Home else screen
+    // The key holder can be looked up during a session too.
+    screen in sessionOnly || screen == Screen.Friends -> screen
+    else -> null
+}
 
 private fun parentOf(screen: Screen) = when (screen) {
     Screen.SessionCode, Screen.EditSession -> Screen.Sessions
@@ -272,11 +280,7 @@ fun GamanApp(passRequested: Boolean, onPassRequestHandled: () -> Unit) {
         )
     }
 
-    val shown = when {
-        !session.running -> if (screen in whileRunning) Screen.Home else screen
-        screen in whileRunning -> screen
-        else -> null // the running session
-    }
+    val shown = shownScreen(screen, session.running)
     fun afterClaim(target: Screen) {
         if (friends.recoveryShown) {
             screen = target
